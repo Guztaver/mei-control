@@ -1,0 +1,14 @@
+{
+  "preset": "jest-expo",
+  "setupFilesAfterEnv": ["<rootDir>/e2e/setup.ts"],
+  "testMatch": [
+    "<rootDir>/e2e/**/*.e2e.{js,ts}"
+  ],
+  "testEnvironment": "node",
+  "transform": {
+    "^.+\\.(js|ts)$": "ts-jest"
+  },
+  "moduleFileExtensions": ["ts", "js"],
+  "maxWorkers": 1,
+  "verbose": true
+}

@@ -1,20 +1,19 @@
+import React from 'react';
 import { StatusBar } from 'expo-status-bar';
-import { StyleSheet, Text, View } from 'react-native';
+import { Provider } from 'react-redux';
+import { store } from '@/store';
+import { AppNavigator } from '@/navigation';
+import ErrorBoundary from '@/components/common/ErrorBoundary';
+import OfflineStatus from '@/components/common/OfflineStatus';
 
 export default function App() {
   return (
-    <View style={styles.container}>
-      <Text>Open up App.tsx to start working on your app!</Text>
-      <StatusBar style="auto" />
-    </View>
+    <Provider store={store}>
+      <ErrorBoundary>
+        <OfflineStatus showDetailedStatus={true} />
+        <AppNavigator />
+        <StatusBar style="light" />
+      </ErrorBoundary>
+    </Provider>
   );
 }
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: '#fff',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-});
