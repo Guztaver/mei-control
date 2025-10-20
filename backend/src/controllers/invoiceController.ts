@@ -202,7 +202,7 @@ export const calculateTax = asyncHandler(
 			_sum: { amount: true },
 		});
 
-		const totalRevenue = revenueResult._sum.amount || 0;
+		const totalRevenue = Number(revenueResult._sum.amount || 0);
 
 		// MEI tax rates (simplified calculation)
 		// These rates should be updated based on current Brazilian legislation
