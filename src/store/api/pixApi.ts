@@ -1,56 +1,64 @@
-import { createApi, fetchBaseQuery } from '@reduxjs/toolkit/query/react';
-import { 
-  PixKey, 
-  PixTransaction, 
-  PixQRCode, 
-  PixLimit, 
-  PixSettings, 
-  PixStats 
+import { apiSlice } from './apiSlice';
+import {
+  PixKey,
+  PixTransaction,
+  PixQRCode,
+  PixLimit,
+  PixSettings,
+  PixStats
 } from '@/types/pix';
+import LocalDataService from '@/services/localDataService';
 
-export const pixApi = createApi({
-  reducerPath: 'pixApi',
-  baseQuery: fetchBaseQuery({
-    baseUrl: '/api/pix',
-    prepareHeaders: (headers, { getState }) => {
-      const token = (getState() as any).auth.token;
-      if (token) {
-        headers.set('authorization', `Bearer ${token}`);
-      }
-      return headers;
-    },
-  }),
-  tagTypes: ['PixKey', 'PixTransaction', 'PixQRCode', 'PixSettings'],
+const localDataService = LocalDataService.getInstance();
+
+export const pixApi = apiSlice.injectEndpoints({
   endpoints: (builder) => ({
     // PIX Keys
     getPixKeys: builder.query<PixKey[], void>({
-      query: () => '/keys',
+      queryFn: async () => {
+        try {
+          const keys = await localDataService.getPixKeys();
+          return { data: keys };
+        } catch (error) {
+          return { error: { status: 500, data: { message: 'Failed to fetch PIX keys' } } };
+        }
+      },
       providesTags: ['PixKey'],
     }),
 
     addPixKey: builder.mutation<PixKey, Omit<PixKey, 'id' | 'createdAt' | 'updatedAt'>>({
-      query: (keyData) => ({
-        url: '/keys',
-        method: 'POST',
-        body: keyData,
-      }),
+      queryFn: async (keyData) => {
+        try {
+          const key = await localDataService.createPixKey(keyData);
+          return { data: key };
+        } catch (error) {
+          return { error: { status: 400, data: { message: 'Failed to add PIX key' } } };
+        }
+      },
       invalidatesTags: ['PixKey'],
     }),
 
     updatePixKey: builder.mutation<PixKey, { id: string; keyData: Partial<PixKey> }>({
-      query: ({ id, keyData }) => ({
-        url: `/keys/${id}`,
-        method: 'PUT',
-        body: keyData,
-      }),
+      queryFn: async ({ id, keyData }) => {
+        try {
+          const key = await localDataService.updatePixKey(id, keyData);
+          return { data: key };
+        } catch (error) {
+          return { error: { status: 400, data: { message: 'Failed to update PIX key' } } };
+        }
+      },
       invalidatesTags: ['PixKey'],
     }),
 
     deletePixKey: builder.mutation<void, string>({
-      query: (id) => ({
-        url: `/keys/${id}`,
-        method: 'DELETE',
-      }),
+      queryFn: async (id) => {
+        try {
+          await localDataService.deletePixKey(id);
+          return { data: undefined };
+        } catch (error) {
+          return { error: { status: 500, data: { message: 'Failed to delete PIX key' } } };
+        }
+      },
       invalidatesTags: ['PixKey'],
     }),
 
@@ -63,15 +71,28 @@ export const pixApi = createApi({
       startDate?: string;
       endDate?: string;
     }>({
-      query: ({ limit = 50, offset = 0, status, type, startDate, endDate }) => ({
-        url: '/transactions',
-        params: { limit, offset, status, type, startDate, endDate },
-      }),
+      queryFn: async (params) => {
+        try {
+          // Mock filtering in LocalDataService or just return all
+          const transactions = await localDataService.getPixTransactions();
+          return { data: transactions };
+        } catch (error) {
+          return { error: { status: 500, data: { message: 'Failed to fetch PIX transactions' } } };
+        }
+      },
       providesTags: ['PixTransaction'],
     }),
 
     getPixTransaction: builder.query<PixTransaction, string>({
-      query: (id) => `/transactions/${id}`,
+      queryFn: async (id) => {
+        try {
+          const transaction = await localDataService.getPixTransaction(id);
+          if (!transaction) return { error: { status: 404, data: { message: 'Transaction not found' } } };
+          return { data: transaction };
+        } catch (error) {
+          return { error: { status: 500, data: { message: 'Failed to fetch transaction' } } };
+        }
+      },
       providesTags: (result, error, id) => [{ type: 'PixTransaction', id }],
     }),
 
@@ -84,11 +105,14 @@ export const pixApi = createApi({
       pixKeyId?: string;
       scheduledFor?: string;
     }>({
-      query: (transactionData) => ({
-        url: '/transactions',
-        method: 'POST',
-        body: transactionData,
-      }),
+      queryFn: async (transactionData) => {
+        try {
+          const transaction = await localDataService.createPixTransaction(transactionData);
+          return { data: transaction };
+        } catch (error) {
+          return { error: { status: 400, data: { message: 'Failed to create PIX transaction' } } };
+        }
+      },
       invalidatesTags: ['PixTransaction'],
     }),
 
@@ -96,17 +120,27 @@ export const pixApi = createApi({
       id: string;
       status: string;
     }>({
-      query: ({ id, status }) => ({
-        url: `/transactions/${id}/status`,
-        method: 'PUT',
-        body: { status },
-      }),
+      queryFn: async ({ id, status }) => {
+        try {
+          const transaction = await localDataService.updatePixTransactionStatus(id, status);
+          return { data: transaction };
+        } catch (error) {
+          return { error: { status: 400, data: { message: 'Failed to update status' } } };
+        }
+      },
       invalidatesTags: (result, error, { id }) => [{ type: 'PixTransaction', id }],
     }),
 
     // PIX QR Codes
     getPixQRCodes: builder.query<PixQRCode[], void>({
-      query: () => '/qrcodes',
+      queryFn: async () => {
+        try {
+          const qrCodes = await localDataService.getPixQRCodes();
+          return { data: qrCodes };
+        } catch (error) {
+          return { error: { status: 500, data: { message: 'Failed to fetch QR codes' } } };
+        }
+      },
       providesTags: ['PixQRCode'],
     }),
 
@@ -118,45 +152,76 @@ export const pixApi = createApi({
       merchantCity: string;
       expiresHours?: number;
     }>({
-      query: (qrData) => ({
-        url: '/qrcodes',
-        method: 'POST',
-        body: qrData,
-      }),
+      queryFn: async (qrData) => {
+        try {
+          const qrCode = await localDataService.createPixQRCode(qrData);
+          return { data: qrCode };
+        } catch (error) {
+          return { error: { status: 400, data: { message: 'Failed to create QR code' } } };
+        }
+      },
       invalidatesTags: ['PixQRCode'],
     }),
 
     markQRCodeAsUsed: builder.mutation<void, string>({
-      query: (id) => ({
-        url: `/qrcodes/${id}/use`,
-        method: 'PUT',
-      }),
+      queryFn: async (id) => {
+        try {
+          await localDataService.markQRCodeAsUsed(id);
+          return { data: undefined };
+        } catch (error) {
+          return { error: { status: 500, data: { message: 'Failed to mark QR code as used' } } };
+        }
+      },
       invalidatesTags: (result, error, id) => [{ type: 'PixQRCode', id }],
     }),
 
     // PIX Settings
     getPixSettings: builder.query<PixSettings, void>({
-      query: () => '/settings',
+      queryFn: async () => {
+        try {
+          const settings = await localDataService.getPixSettings();
+          return { data: settings };
+        } catch (error) {
+          return { error: { status: 500, data: { message: 'Failed to fetch settings' } } };
+        }
+      },
       providesTags: ['PixSettings'],
     }),
 
     updatePixSettings: builder.mutation<PixSettings, Partial<PixSettings>>({
-      query: (settingsData) => ({
-        url: '/settings',
-        method: 'PUT',
-        body: settingsData,
-      }),
+      queryFn: async (settingsData) => {
+        try {
+          const settings = await localDataService.updatePixSettings(settingsData);
+          return { data: settings };
+        } catch (error) {
+          return { error: { status: 400, data: { message: 'Failed to update settings' } } };
+        }
+      },
       invalidatesTags: ['PixSettings'],
     }),
 
     // PIX Limits and Statistics
     getPixLimits: builder.query<PixLimit, void>({
-      query: () => '/limits',
+      queryFn: async () => {
+        try {
+          const limits = await localDataService.getPixLimits();
+          return { data: limits };
+        } catch (error) {
+          return { error: { status: 500, data: { message: 'Failed to fetch limits' } } };
+        }
+      },
       providesTags: ['PixSettings'],
     }),
 
     getPixStats: builder.query<PixStats, void>({
-      query: () => '/stats',
+      queryFn: async () => {
+        try {
+          const stats = await localDataService.getPixStats();
+          return { data: stats };
+        } catch (error) {
+          return { error: { status: 500, data: { message: 'Failed to fetch stats' } } };
+        }
+      },
       providesTags: ['PixTransaction'],
     }),
   }),

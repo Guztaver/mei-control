@@ -1,4 +1,5 @@
 import { createApi, fakeBaseQuery } from '@reduxjs/toolkit/query/react';
+import LocalDataService from '@/services/localDataService';
 
 export interface CashFlowPrediction {
   period: string; // YYYY-MM
@@ -133,10 +134,14 @@ export const aiAnalyticsApi = createApi({
       endDate: string;
       modelType?: 'linear' | 'arima' | 'neural';
     }>({
-      query: ({ startDate, endDate, modelType }) => ({
-        url: 'ai/predictions/cash-flow',
-        params: { startDate, endDate, modelType },
-      }),
+      queryFn: async (params) => {
+        try {
+          const data = await LocalDataService.getInstance().getCashFlowPredictions(params);
+          return { data };
+        } catch (error) {
+          return { error: { status: 500, statusText: 'Internal Server Error', data: error } };
+        }
+      },
       providesTags: ['Prediction'],
     }),
 
@@ -144,11 +149,14 @@ export const aiAnalyticsApi = createApi({
       period: string;
       modelType?: 'linear' | 'arima' | 'neural';
     }>({
-      query: ({ period, modelType }) => ({
-        url: 'ai/predictions/cash-flow',
-        method: 'POST',
-        body: { period, modelType },
-      }),
+      queryFn: async (params) => {
+        try {
+          const data = await LocalDataService.getInstance().generateCashFlowPrediction(params);
+          return { data };
+        } catch (error) {
+          return { error: { status: 500, statusText: 'Internal Server Error', data: error } };
+        }
+      },
       invalidatesTags: ['Prediction'],
     }),
 
@@ -159,10 +167,14 @@ export const aiAnalyticsApi = createApi({
       severity?: 'low' | 'medium' | 'high';
       category?: string;
     }>({
-      query: ({ startDate, endDate, severity, category }) => ({
-        url: 'ai/anomalies/expenses',
-        params: { startDate, endDate, severity, category },
-      }),
+      queryFn: async (params) => {
+        try {
+          const data = await LocalDataService.getInstance().getExpenseAnomalies(params);
+          return { data };
+        } catch (error) {
+          return { error: { status: 500, statusText: 'Internal Server Error', data: error } };
+        }
+      },
       providesTags: ['Anomaly'],
     }),
 
@@ -170,11 +182,14 @@ export const aiAnalyticsApi = createApi({
       transactionIds?: string[];
       dateRange?: { startDate: string; endDate: string };
     }>({
-      query: (data) => ({
-        url: 'ai/anomalies/detect',
-        method: 'POST',
-        body: data,
-      }),
+      queryFn: async (params) => {
+        try {
+          const data = await LocalDataService.getInstance().detectAnomalies(params);
+          return { data };
+        } catch (error) {
+          return { error: { status: 500, statusText: 'Internal Server Error', data: error } };
+        }
+      },
       invalidatesTags: ['Anomaly'],
     }),
 
@@ -183,11 +198,14 @@ export const aiAnalyticsApi = createApi({
       isLegitimate: boolean;
       notes?: string;
     }>({
-      query: ({ anomalyId, isLegitimate, notes }) => ({
-        url: `ai/anomalies/${anomalyId}/review`,
-        method: 'POST',
-        body: { isLegitimate, notes },
-      }),
+      queryFn: async (params) => {
+        try {
+          const data = await LocalDataService.getInstance().reviewAnomaly(params);
+          return { data };
+        } catch (error) {
+          return { error: { status: 500, statusText: 'Internal Server Error', data: error } };
+        }
+      },
       invalidatesTags: ['Anomaly'],
     }),
 
@@ -197,10 +215,14 @@ export const aiAnalyticsApi = createApi({
       endDate: string;
       forecastHorizon?: number; // months
     }>({
-      query: ({ startDate, endDate, forecastHorizon }) => ({
-        url: 'ai/forecasts/revenue',
-        params: { startDate, endDate, forecastHorizon },
-      }),
+      queryFn: async (params) => {
+        try {
+          const data = await LocalDataService.getInstance().getRevenueForecasts(params);
+          return { data };
+        } catch (error) {
+          return { error: { status: 500, statusText: 'Internal Server Error', data: error } };
+        }
+      },
       providesTags: ['Prediction'],
     }),
 
@@ -208,11 +230,14 @@ export const aiAnalyticsApi = createApi({
       horizon: number; // months
       factors?: string[];
     }>({
-      query: ({ horizon, factors }) => ({
-        url: 'ai/forecasts/revenue',
-        method: 'POST',
-        body: { horizon, factors },
-      }),
+      queryFn: async (params) => {
+        try {
+          const data = await LocalDataService.getInstance().generateRevenueForecast(params);
+          return { data };
+        } catch (error) {
+          return { error: { status: 500, statusText: 'Internal Server Error', data: error } };
+        }
+      },
       invalidatesTags: ['Prediction'],
     }),
 
@@ -223,10 +248,14 @@ export const aiAnalyticsApi = createApi({
       category?: string;
       limit?: number;
     }>({
-      query: ({ type, priority, category, limit }) => ({
-        url: 'ai/recommendations',
-        params: { type, priority, category, limit },
-      }),
+      queryFn: async (params) => {
+        try {
+          const data = await LocalDataService.getInstance().getRecommendations(params);
+          return { data };
+        } catch (error) {
+          return { error: { status: 500, statusText: 'Internal Server Error', data: error } };
+        }
+      },
       providesTags: ['Recommendation'],
     }),
 
@@ -234,11 +263,14 @@ export const aiAnalyticsApi = createApi({
       focusAreas?: string[];
       timeHorizon?: 'short' | 'medium' | 'long';
     }>({
-      query: ({ focusAreas, timeHorizon }) => ({
-        url: 'ai/recommendations/generate',
-        method: 'POST',
-        body: { focusAreas, timeHorizon },
-      }),
+      queryFn: async (params) => {
+        try {
+          const data = await LocalDataService.getInstance().generateRecommendations(params);
+          return { data };
+        } catch (error) {
+          return { error: { status: 500, statusText: 'Internal Server Error', data: error } };
+        }
+      },
       invalidatesTags: ['Recommendation'],
     }),
 
@@ -246,11 +278,14 @@ export const aiAnalyticsApi = createApi({
       recommendationId: string;
       implementationNotes?: string;
     }>({
-      query: ({ recommendationId, implementationNotes }) => ({
-        url: `ai/recommendations/${recommendationId}/implement`,
-        method: 'POST',
-        body: { implementationNotes },
-      }),
+      queryFn: async (params) => {
+        try {
+          const data = await LocalDataService.getInstance().implementRecommendation(params);
+          return { data };
+        } catch (error) {
+          return { error: { status: 500, statusText: 'Internal Server Error', data: error } };
+        }
+      },
       invalidatesTags: ['Recommendation'],
     }),
 
@@ -259,10 +294,14 @@ export const aiAnalyticsApi = createApi({
       period?: string; // YYYY-MM
       includeBenchmarks?: boolean;
     }>({
-      query: ({ period, includeBenchmarks }) => ({
-        url: 'ai/financial-health',
-        params: { period, includeBenchmarks },
-      }),
+      queryFn: async (params) => {
+        try {
+          const data = await LocalDataService.getInstance().getFinancialHealthScore(params);
+          return { data };
+        } catch (error) {
+          return { error: { status: 500, statusText: 'Internal Server Error', data: error } };
+        }
+      },
       providesTags: ['AIInsight'],
     }),
 
@@ -275,11 +314,14 @@ export const aiAnalyticsApi = createApi({
         efficiency?: number;
       };
     }>({
-      query: (customWeights) => ({
-        url: 'ai/financial-health/calculate',
-        method: 'POST',
-        body: customWeights,
-      }),
+      queryFn: async (params) => {
+        try {
+          const data = await LocalDataService.getInstance().calculateFinancialHealth(params);
+          return { data };
+        } catch (error) {
+          return { error: { status: 500, statusText: 'Internal Server Error', data: error } };
+        }
+      },
       invalidatesTags: ['AIInsight'],
     }),
 
@@ -290,10 +332,14 @@ export const aiAnalyticsApi = createApi({
       categories?: string[];
       includePredictions?: boolean;
     }>({
-      query: ({ startDate, endDate, categories, includePredictions }) => ({
-        url: 'ai/patterns/spending',
-        params: { startDate, endDate, categories, includePredictions },
-      }),
+      queryFn: async (params) => {
+        try {
+          const data = await LocalDataService.getInstance().getSpendingPatterns(params);
+          return { data };
+        } catch (error) {
+          return { error: { status: 500, statusText: 'Internal Server Error', data: error } };
+        }
+      },
       providesTags: ['AIInsight'],
     }),
 
@@ -301,11 +347,14 @@ export const aiAnalyticsApi = createApi({
       timeHorizon: number; // months
       categories?: string[];
     }>({
-      query: ({ timeHorizon, categories }) => ({
-        url: 'ai/patterns/spending/analyze',
-        method: 'POST',
-        body: { timeHorizon, categories },
-      }),
+      queryFn: async (params) => {
+        try {
+          const data = await LocalDataService.getInstance().analyzeSpendingPatterns(params);
+          return { data };
+        } catch (error) {
+          return { error: { status: 500, statusText: 'Internal Server Error', data: error } };
+        }
+      },
       invalidatesTags: ['AIInsight'],
     }),
 
@@ -316,18 +365,32 @@ export const aiAnalyticsApi = createApi({
       priority?: 'low' | 'medium' | 'high';
       limit?: number;
     }>({
-      query: ({ type, isRead, priority, limit }) => ({
-        url: 'ai/insights',
-        params: { type, isRead, priority, limit },
-      }),
+      queryFn: async (params) => {
+        try {
+          const data = await LocalDataService.getInstance().getAIInsights();
+          // Filter locally since mock service returns all
+          let filtered = data;
+          if (params.type) filtered = filtered.filter(i => i.type === params.type);
+          if (params.isRead !== undefined) filtered = filtered.filter(i => i.isRead === params.isRead);
+          if (params.priority) filtered = filtered.filter(i => i.priority === params.priority);
+          if (params.limit) filtered = filtered.slice(0, params.limit);
+          return { data: filtered };
+        } catch (error) {
+          return { error: { status: 500, statusText: 'Internal Server Error', data: error } };
+        }
+      },
       providesTags: ['AIInsight'],
     }),
 
     markInsightAsRead: builder.mutation<AIInsight, string>({
-      query: (insightId) => ({
-        url: `ai/insights/${insightId}/read`,
-        method: 'POST',
-      }),
+      queryFn: async (insightId) => {
+        try {
+          const data = await LocalDataService.getInstance().markInsightAsRead(insightId);
+          return { data };
+        } catch (error) {
+          return { error: { status: 500, statusText: 'Internal Server Error', data: error } };
+        }
+      },
       invalidatesTags: ['AIInsight'],
     }),
 
@@ -335,11 +398,14 @@ export const aiAnalyticsApi = createApi({
       insightId: string;
       actionNotes?: string;
     }>({
-      query: ({ insightId, actionNotes }) => ({
-        url: `ai/insights/${insightId}/action`,
-        method: 'POST',
-        body: { actionNotes },
-      }),
+      queryFn: async (params) => {
+        try {
+          const data = await LocalDataService.getInstance().markInsightAsActioned(params);
+          return { data };
+        } catch (error) {
+          return { error: { status: 500, statusText: 'Internal Server Error', data: error } };
+        }
+      },
       invalidatesTags: ['AIInsight'],
     }),
 
@@ -356,11 +422,14 @@ export const aiAnalyticsApi = createApi({
       models?: string[];
       forceRetrain?: boolean;
     }>({
-      query: ({ models, forceRetrain }) => ({
-        url: 'ai/models/retrain',
-        method: 'POST',
-        body: { models, forceRetrain },
-      }),
+      queryFn: async (params) => {
+        try {
+          const data = await LocalDataService.getInstance().retrainModels(params);
+          return { data };
+        } catch (error) {
+          return { error: { status: 500, statusText: 'Internal Server Error', data: error } };
+        }
+      },
     }),
 
     getModelPerformance: builder.query<Array<{
@@ -370,9 +439,14 @@ export const aiAnalyticsApi = createApi({
       version: string;
       status: 'active' | 'training' | 'deprecated';
     }>, void>({
-      query: () => ({
-        url: 'ai/models/performance',
-      }),
+      queryFn: async () => {
+        try {
+          const data = await LocalDataService.getInstance().getModelPerformance();
+          return { data };
+        } catch (error) {
+          return { error: { status: 500, statusText: 'Internal Server Error', data: error } };
+        }
+      },
     }),
 
     // Advanced Analytics
@@ -393,10 +467,14 @@ export const aiAnalyticsApi = createApi({
       startDate: string;
       endDate: string;
     }>({
-      query: ({ model, startDate, endDate }) => ({
-        url: 'ai/analytics/accuracy',
-        params: { model, startDate, endDate },
-      }),
+      queryFn: async (params) => {
+        try {
+          const data = await LocalDataService.getInstance().getPredictiveAccuracy(params);
+          return { data };
+        } catch (error) {
+          return { error: { status: 500, statusText: 'Internal Server Error', data: error } };
+        }
+      },
     }),
 
     getFeatureImportance: builder.query<Array<{
@@ -408,10 +486,14 @@ export const aiAnalyticsApi = createApi({
       model: string;
       predictionType: 'revenue' | 'expenses' | 'cash_flow';
     }>({
-      query: ({ model, predictionType }) => ({
-        url: 'ai/analytics/feature-importance',
-        params: { model, predictionType },
-      }),
+      queryFn: async (params) => {
+        try {
+          const data = await LocalDataService.getInstance().getFeatureImportance(params);
+          return { data };
+        } catch (error) {
+          return { error: { status: 500, statusText: 'Internal Server Error', data: error } };
+        }
+      },
     }),
   }),
 });

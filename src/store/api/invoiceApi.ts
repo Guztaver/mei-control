@@ -1,63 +1,77 @@
-import { createApi, fetchBaseQuery } from '@reduxjs/toolkit/query/react';
+import { apiSlice } from './apiSlice';
 import { Invoice } from '@/types/invoice';
+import LocalDataService from '@/services/localDataService';
 
-export const invoiceApi = createApi({
-  reducerPath: 'invoiceApi',
-  baseQuery: fetchBaseQuery({
-    baseUrl: '/api/invoices',
-    prepareHeaders: (headers, { getState }) => {
-      const token = (getState() as any).auth.token;
-      if (token) {
-        headers.set('authorization', `Bearer ${token}`);
-      }
-      return headers;
-    },
-  }),
-  tagTypes: ['Invoice'],
+const localDataService = LocalDataService.getInstance();
+
+export const invoiceApi = apiSlice.injectEndpoints({
   endpoints: (builder) => ({
     // Invoice CRUD operations
-    getInvoices: builder.query<Invoice[], { 
-      page?: number; 
-      limit?: number; 
-      status?: string; 
-      startDate?: string; 
+    getInvoices: builder.query<Invoice[], {
+      page?: number;
+      limit?: number;
+      status?: string;
+      startDate?: string;
       endDate?: string;
     }>({
-      query: ({ page = 1, limit = 20, status, startDate, endDate }) => ({
-        url: '',
-        params: { page, limit, status, startDate, endDate },
-      }),
+      queryFn: async (params) => {
+        try {
+          // Mock pagination by returning all or slicing if needed
+          const invoices = await localDataService.getInvoices();
+          return { data: invoices };
+        } catch (error) {
+          return { error: { status: 500, data: { message: 'Failed to fetch invoices' } } };
+        }
+      },
       providesTags: ['Invoice'],
     }),
 
     getInvoiceById: builder.query<Invoice, string>({
-      query: (id) => `/${id}`,
+      queryFn: async (id) => {
+        try {
+          const invoice = await localDataService.getInvoice(id);
+          if (!invoice) return { error: { status: 404, data: { message: 'Invoice not found' } } };
+          return { data: invoice };
+        } catch (error) {
+          return { error: { status: 500, data: { message: 'Failed to fetch invoice' } } };
+        }
+      },
       providesTags: ['Invoice'],
     }),
 
     createInvoice: builder.mutation<Invoice, Omit<Invoice, 'id' | 'createdAt' | 'updatedAt'>>({
-      query: (invoiceData) => ({
-        url: '',
-        method: 'POST',
-        body: invoiceData,
-      }),
+      queryFn: async (invoiceData) => {
+        try {
+          const invoice = await localDataService.createInvoice(invoiceData);
+          return { data: invoice };
+        } catch (error) {
+          return { error: { status: 400, data: { message: 'Failed to create invoice' } } };
+        }
+      },
       invalidatesTags: ['Invoice'],
     }),
 
     updateInvoice: builder.mutation<Invoice, { id: string; data: Partial<Invoice> }>({
-      query: ({ id, data }) => ({
-        url: `/${id}`,
-        method: 'PUT',
-        body: data,
-      }),
+      queryFn: async ({ id, data }) => {
+        try {
+          const invoice = await localDataService.updateInvoice(id, data);
+          return { data: invoice };
+        } catch (error) {
+          return { error: { status: 400, data: { message: 'Failed to update invoice' } } };
+        }
+      },
       invalidatesTags: ['Invoice'],
     }),
 
     deleteInvoice: builder.mutation<void, string>({
-      query: (id) => ({
-        url: `/${id}`,
-        method: 'DELETE',
-      }),
+      queryFn: async (id) => {
+        try {
+          await localDataService.deleteInvoice(id);
+          return { data: undefined };
+        } catch (error) {
+          return { error: { status: 500, data: { message: 'Failed to delete invoice' } } };
+        }
+      },
       invalidatesTags: ['Invoice'],
     }),
 
@@ -70,26 +84,32 @@ export const invoiceApi = createApi({
         xmlUrl: string;
         pdfUrl: string;
       };
-    }, { 
+    }, {
       id: string;
       clientName: string;
       clientCnpj: string;
       description?: string;
     }>({
-      query: ({ id, ...nfeData }) => ({
-        url: `/${id}/generate-nfe`,
-        method: 'POST',
-        body: nfeData,
-      }),
+      queryFn: async ({ id }) => {
+        try {
+          const result = await localDataService.generateNFE(id);
+          return { data: result };
+        } catch (error) {
+          return { error: { status: 500, data: { message: 'Failed to generate NFE' } } };
+        }
+      },
       invalidatesTags: ['Invoice'],
     }),
 
     cancelNFE: builder.mutation<void, { id: string; justification: string }>({
-      query: ({ id, justification }) => ({
-        url: `/${id}/cancel-nfe`,
-        method: 'POST',
-        body: { justification },
-      }),
+      queryFn: async ({ id, justification }) => {
+        try {
+          await localDataService.cancelNFE(id, justification);
+          return { data: undefined };
+        } catch (error) {
+          return { error: { status: 500, data: { message: 'Failed to cancel NFE' } } };
+        }
+      },
       invalidatesTags: ['Invoice'],
     }),
 
@@ -100,13 +120,27 @@ export const invoiceApi = createApi({
         authorized?: boolean;
       };
     }, string>({
-      query: (id) => `/${id}/nfe-status`,
+      queryFn: async (id) => {
+        try {
+          const result = await localDataService.getNFEStatus(id);
+          return { data: result };
+        } catch (error) {
+          return { error: { status: 500, data: { message: 'Failed to get NFE status' } } };
+        }
+      },
       providesTags: ['Invoice'],
     }),
 
     // Tax calculations
     getTaxCalculations: builder.query<any[], void>({
-      query: () => '/tax/calculations',
+      queryFn: async () => {
+        try {
+          const result = await localDataService.getTaxCalculations();
+          return { data: result };
+        } catch (error) {
+          return { error: { status: 500, data: { message: 'Failed to get tax calculations' } } };
+        }
+      },
       providesTags: ['Invoice'],
     }),
 
@@ -118,11 +152,14 @@ export const invoiceApi = createApi({
       industryRate: number;
       servicesRate: number;
     }, { period: string }>({
-      query: ({ period }) => ({
-        url: '/tax/calculate',
-        method: 'POST',
-        body: { period },
-      }),
+      queryFn: async ({ period }) => {
+        try {
+          const result = await localDataService.calculateTax(period);
+          return { data: result };
+        } catch (error) {
+          return { error: { status: 500, data: { message: 'Failed to calculate tax' } } };
+        }
+      },
       invalidatesTags: ['Invoice'],
     }),
   }),

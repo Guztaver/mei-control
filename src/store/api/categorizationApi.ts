@@ -1,4 +1,5 @@
 import { createApi, fakeBaseQuery } from '@reduxjs/toolkit/query/react';
+import LocalDataService from '@/services/localDataService';
 
 export interface TransactionCategory {
   id: string;
@@ -59,22 +60,31 @@ export const categorizationApi = createApi({
   tagTypes: ['Category', 'Rule', 'Analytics'],
   endpoints: (builder) => ({
     // Categories
-    getCategories: builder.query<TransactionCategory[], { 
+    getCategories: builder.query<TransactionCategory[], {
       type?: 'income' | 'expense' | 'both';
       isActive?: boolean;
       includeChildren?: boolean;
     }>({
-      query: ({ type, isActive, includeChildren }) => ({
-        url: 'categories',
-        params: { type, isActive, includeChildren },
-      }),
+      queryFn: async () => {
+        try {
+          const data = await LocalDataService.getInstance().getCategories();
+          return { data };
+        } catch (error) {
+          return { error: { status: 500, statusText: 'Internal Server Error', data: error } };
+        }
+      },
       providesTags: ['Category'],
     }),
 
     getCategory: builder.query<TransactionCategory, string>({
-      query: (id) => ({
-        url: `categories/${id}`,
-      }),
+      queryFn: async (id) => {
+        try {
+          const data = await LocalDataService.getInstance().getCategory(id);
+          return { data: data! };
+        } catch (error) {
+          return { error: { status: 404, statusText: 'Not Found', data: error } };
+        }
+      },
       providesTags: (result, error, id) => [{ type: 'Category', id }],
     }),
 
@@ -86,11 +96,14 @@ export const categorizationApi = createApi({
       type: 'income' | 'expense' | 'both';
       parentId?: string;
     }>({
-      query: (data) => ({
-        url: 'categories',
-        method: 'POST',
-        body: data,
-      }),
+      queryFn: async (data) => {
+        try {
+          const result = await LocalDataService.getInstance().createCategory(data);
+          return { data: result };
+        } catch (error) {
+          return { error: { status: 500, statusText: 'Internal Server Error', data: error } };
+        }
+      },
       invalidatesTags: ['Category'],
     }),
 
@@ -98,38 +111,54 @@ export const categorizationApi = createApi({
       id: string;
       data: Partial<TransactionCategory>;
     }>({
-      query: ({ id, data }) => ({
-        url: `categories/${id}`,
-        method: 'PUT',
-        body: data,
-      }),
+      queryFn: async ({ id, data }) => {
+        try {
+          const result = await LocalDataService.getInstance().updateCategory(id, data);
+          return { data: result };
+        } catch (error) {
+          return { error: { status: 500, statusText: 'Internal Server Error', data: error } };
+        }
+      },
       invalidatesTags: (result, error, { id }) => [{ type: 'Category', id }],
     }),
 
     deleteCategory: builder.mutation<void, string>({
-      query: (id) => ({
-        url: `categories/${id}`,
-        method: 'DELETE',
-      }),
+      queryFn: async (id) => {
+        try {
+          await LocalDataService.getInstance().deleteCategory(id);
+          return { data: undefined };
+        } catch (error) {
+          return { error: { status: 500, statusText: 'Internal Server Error', data: error } };
+        }
+      },
       invalidatesTags: ['Category'],
     }),
 
     // Rules
-    getRules: builder.query<TransactionRule[], { 
+    getRules: builder.query<TransactionRule[], {
       isActive?: boolean;
       categoryId?: string;
     }>({
-      query: ({ isActive, categoryId }) => ({
-        url: 'categorization/rules',
-        params: { isActive, categoryId },
-      }),
+      queryFn: async () => {
+        try {
+          const data = await LocalDataService.getInstance().getRules();
+          return { data };
+        } catch (error) {
+          return { error: { status: 500, statusText: 'Internal Server Error', data: error } };
+        }
+      },
       providesTags: ['Rule'],
     }),
 
     getRule: builder.query<TransactionRule, string>({
-      query: (id) => ({
-        url: `categorization/rules/${id}`,
-      }),
+      queryFn: async (id) => {
+        try {
+          const data = await LocalDataService.getInstance().getRule(id);
+          return { data: data! };
+        } catch (error) {
+          return { error: { status: 404, statusText: 'Not Found', data: error } };
+        }
+      },
       providesTags: (result, error, id) => [{ type: 'Rule', id }],
     }),
 
@@ -140,11 +169,14 @@ export const categorizationApi = createApi({
       categoryId: string;
       priority?: number;
     }>({
-      query: (data) => ({
-        url: 'categorization/rules',
-        method: 'POST',
-        body: data,
-      }),
+      queryFn: async (data) => {
+        try {
+          const result = await LocalDataService.getInstance().createRule(data);
+          return { data: result };
+        } catch (error) {
+          return { error: { status: 500, statusText: 'Internal Server Error', data: error } };
+        }
+      },
       invalidatesTags: ['Rule'],
     }),
 
@@ -152,19 +184,26 @@ export const categorizationApi = createApi({
       id: string;
       data: Partial<TransactionRule>;
     }>({
-      query: ({ id, data }) => ({
-        url: `categorization/rules/${id}`,
-        method: 'PUT',
-        body: data,
-      }),
+      queryFn: async ({ id, data }) => {
+        try {
+          const result = await LocalDataService.getInstance().updateRule(id, data);
+          return { data: result };
+        } catch (error) {
+          return { error: { status: 500, statusText: 'Internal Server Error', data: error } };
+        }
+      },
       invalidatesTags: (result, error, { id }) => [{ type: 'Rule', id }],
     }),
 
     deleteRule: builder.mutation<void, string>({
-      query: (id) => ({
-        url: `categorization/rules/${id}`,
-        method: 'DELETE',
-      }),
+      queryFn: async (id) => {
+        try {
+          await LocalDataService.getInstance().deleteRule(id);
+          return { data: undefined };
+        } catch (error) {
+          return { error: { status: 500, statusText: 'Internal Server Error', data: error } };
+        }
+      },
       invalidatesTags: ['Rule'],
     }),
 
@@ -176,21 +215,27 @@ export const categorizationApi = createApi({
       type: 'income' | 'expense';
       date: string;
     }>({
-      query: (data) => ({
-        url: 'categorization/auto',
-        method: 'POST',
-        body: data,
-      }),
+      queryFn: async (data) => {
+        try {
+          const result = await LocalDataService.getInstance().categorizeTransaction(data);
+          return { data: result };
+        } catch (error) {
+          return { error: { status: 500, statusText: 'Internal Server Error', data: error } };
+        }
+      },
     }),
 
     batchCategorize: builder.mutation<CategorizationResult[], {
       transactionIds: string[];
     }>({
-      query: ({ transactionIds }) => ({
-        url: 'categorization/batch',
-        method: 'POST',
-        body: { transactionIds },
-      }),
+      queryFn: async (data) => {
+        try {
+          const result = await LocalDataService.getInstance().batchCategorize(data);
+          return { data: result };
+        } catch (error) {
+          return { error: { status: 500, statusText: 'Internal Server Error', data: error } };
+        }
+      },
     }),
 
     // Analytics
@@ -199,10 +244,14 @@ export const categorizationApi = createApi({
       endDate: string;
       type?: 'income' | 'expense';
     }>({
-      query: ({ startDate, endDate, type }) => ({
-        url: 'categorization/analytics',
-        params: { startDate, endDate, type },
-      }),
+      queryFn: async (params) => {
+        try {
+          const data = await LocalDataService.getInstance().getCategoryAnalytics(params);
+          return { data };
+        } catch (error) {
+          return { error: { status: 500, statusText: 'Internal Server Error', data: error } };
+        }
+      },
       providesTags: ['Analytics'],
     }),
 
@@ -219,10 +268,14 @@ export const categorizationApi = createApi({
       startDate: string;
       endDate: string;
     }>({
-      query: ({ categoryId, startDate, endDate }) => ({
-        url: 'categorization/trends',
-        params: { categoryId, startDate, endDate },
-      }),
+      queryFn: async (params) => {
+        try {
+          const data = await LocalDataService.getInstance().getCategoryTrends(params);
+          return { data };
+        } catch (error) {
+          return { error: { status: 500, statusText: 'Internal Server Error', data: error } };
+        }
+      },
       providesTags: ['Analytics'],
     }),
 
@@ -237,10 +290,14 @@ export const categorizationApi = createApi({
       amount: number;
       type: 'income' | 'expense';
     }>({
-      query: ({ description, amount, type }) => ({
-        url: 'categorization/suggestions',
-        params: { description, amount, type },
-      }),
+      queryFn: async (params) => {
+        try {
+          const data = await LocalDataService.getInstance().getCategorySuggestions(params);
+          return { data };
+        } catch (error) {
+          return { error: { status: 500, statusText: 'Internal Server Error', data: error } };
+        }
+      },
     }),
 
     // Import/Export
@@ -248,10 +305,14 @@ export const categorizationApi = createApi({
       categories: TransactionCategory[];
       rules: TransactionRule[];
     }, void>({
-      query: () => ({
-        url: 'categorization/export',
-        method: 'POST',
-      }),
+      queryFn: async () => {
+        try {
+          const data = await LocalDataService.getInstance().exportCategories();
+          return { data };
+        } catch (error) {
+          return { error: { status: 500, statusText: 'Internal Server Error', data: error } };
+        }
+      },
     }),
 
     importCategories: builder.mutation<{
@@ -262,11 +323,14 @@ export const categorizationApi = createApi({
       categories: TransactionCategory[];
       rules: TransactionRule[];
     }>({
-      query: (data) => ({
-        url: 'categorization/import',
-        method: 'POST',
-        body: data,
-      }),
+      queryFn: async (data) => {
+        try {
+          const result = await LocalDataService.getInstance().importCategories(data);
+          return { data: result };
+        } catch (error) {
+          return { error: { status: 500, statusText: 'Internal Server Error', data: error } };
+        }
+      },
       invalidatesTags: ['Category', 'Rule'],
     }),
   }),

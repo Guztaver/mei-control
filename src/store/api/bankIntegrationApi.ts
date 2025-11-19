@@ -1,4 +1,5 @@
 import { createApi, fakeBaseQuery } from '@reduxjs/toolkit/query/react';
+import LocalDataService from '@/services/localDataService';
 
 export interface BankAccount {
   id: string;
@@ -165,17 +166,27 @@ export const bankIntegrationApi = createApi({
       institution?: string;
       connectionStatus?: string;
     }>({
-      query: ({ isActive, institution, connectionStatus }) => ({
-        url: 'bank/accounts',
-        params: { isActive, institution, connectionStatus },
-      }),
+      queryFn: async (params) => {
+        try {
+          const data = await LocalDataService.getInstance().getBankAccounts();
+          // Filter locally if needed, but for now just return all
+          return { data };
+        } catch (error) {
+          return { error: { status: 500, statusText: 'Internal Server Error', data: error } };
+        }
+      },
       providesTags: ['BankAccount'],
     }),
 
     getBankAccount: builder.query<BankAccount, string>({
-      query: (id) => ({
-        url: `bank/accounts/${id}`,
-      }),
+      queryFn: async (id) => {
+        try {
+          const data = await LocalDataService.getInstance().getBankAccount(id);
+          return { data: data! };
+        } catch (error) {
+          return { error: { status: 404, statusText: 'Not Found', data: error } };
+        }
+      },
       providesTags: (result, error, id) => [{ type: 'BankAccount', id }],
     }),
 
@@ -191,11 +202,14 @@ export const bankIntegrationApi = createApi({
       autoSync: boolean;
       syncFrequency: string;
     }>({
-      query: (data) => ({
-        url: 'bank/accounts/connect',
-        method: 'POST',
-        body: data,
-      }),
+      queryFn: async (data) => {
+        try {
+          const result = await LocalDataService.getInstance().connectBankAccount(data);
+          return { data: result };
+        } catch (error) {
+          return { error: { status: 500, statusText: 'Internal Server Error', data: error } };
+        }
+      },
       invalidatesTags: ['BankAccount'],
     }),
 
@@ -203,11 +217,14 @@ export const bankIntegrationApi = createApi({
       accountId: string;
       reason?: string;
     }>({
-      query: ({ accountId, reason }) => ({
-        url: `bank/accounts/${accountId}/disconnect`,
-        method: 'POST',
-        body: { reason },
-      }),
+      queryFn: async (params) => {
+        try {
+          await LocalDataService.getInstance().disconnectBankAccount(params);
+          return { data: undefined };
+        } catch (error) {
+          return { error: { status: 500, statusText: 'Internal Server Error', data: error } };
+        }
+      },
       invalidatesTags: ['BankAccount'],
     }),
 
@@ -215,19 +232,26 @@ export const bankIntegrationApi = createApi({
       id: string;
       data: Partial<BankAccount>;
     }>({
-      query: ({ id, data }) => ({
-        url: `bank/accounts/${id}`,
-        method: 'PUT',
-        body: data,
-      }),
+      queryFn: async ({ id, data }) => {
+        try {
+          const result = await LocalDataService.getInstance().updateBankAccount(id, data);
+          return { data: result };
+        } catch (error) {
+          return { error: { status: 500, statusText: 'Internal Server Error', data: error } };
+        }
+      },
       invalidatesTags: (result, error, { id }) => [{ type: 'BankAccount', id }],
     }),
 
     deleteBankAccount: builder.mutation<void, string>({
-      query: (id) => ({
-        url: `bank/accounts/${id}`,
-        method: 'DELETE',
-      }),
+      queryFn: async (id) => {
+        try {
+          await LocalDataService.getInstance().deleteBankAccount(id);
+          return { data: undefined };
+        } catch (error) {
+          return { error: { status: 500, statusText: 'Internal Server Error', data: error } };
+        }
+      },
       invalidatesTags: ['BankAccount'],
     }),
 
@@ -242,10 +266,14 @@ export const bankIntegrationApi = createApi({
       limit?: number;
       offset?: number;
     }>({
-      query: ({ accountId, startDate, endDate, type, category, isReconciled, limit, offset }) => ({
-        url: 'bank/transactions',
-        params: { accountId, startDate, endDate, type, category, isReconciled, limit, offset },
-      }),
+      queryFn: async (params) => {
+        try {
+          const data = await LocalDataService.getInstance().getBankTransactions(params);
+          return { data };
+        } catch (error) {
+          return { error: { status: 500, statusText: 'Internal Server Error', data: error } };
+        }
+      },
       providesTags: ['BankTransaction'],
     }),
 
@@ -255,11 +283,14 @@ export const bankIntegrationApi = createApi({
       startDate?: string;
       endDate?: string;
     }>({
-      query: ({ accountId, type, startDate, endDate }) => ({
-        url: `bank/accounts/${accountId}/sync`,
-        method: 'POST',
-        body: { type, startDate, endDate },
-      }),
+      queryFn: async (params) => {
+        try {
+          const data = await LocalDataService.getInstance().syncBankTransactions(params);
+          return { data };
+        } catch (error) {
+          return { error: { status: 500, statusText: 'Internal Server Error', data: error } };
+        }
+      },
       invalidatesTags: ['BankTransaction', 'BankSync'],
     }),
 
@@ -268,18 +299,26 @@ export const bankIntegrationApi = createApi({
       status?: string;
       limit?: number;
     }>({
-      query: ({ accountId, status, limit }) => ({
-        url: 'bank/syncs',
-        params: { accountId, status, limit },
-      }),
+      queryFn: async (params) => {
+        try {
+          const data = await LocalDataService.getInstance().getSyncHistory(params);
+          return { data };
+        } catch (error) {
+          return { error: { status: 500, statusText: 'Internal Server Error', data: error } };
+        }
+      },
       providesTags: ['BankSync'],
     }),
 
     cancelSync: builder.mutation<BankSync, string>({
-      query: (syncId) => ({
-        url: `bank/syncs/${syncId}/cancel`,
-        method: 'POST',
-      }),
+      queryFn: async (syncId) => {
+        try {
+          await LocalDataService.getInstance().cancelSync(syncId);
+          return { data: undefined as any }; // Mock return
+        } catch (error) {
+          return { error: { status: 500, statusText: 'Internal Server Error', data: error } };
+        }
+      },
       invalidatesTags: ['BankSync'],
     }),
 
@@ -290,19 +329,26 @@ export const bankIntegrationApi = createApi({
       category?: string;
       notes?: string;
     }>({
-      query: ({ transactionId, internalTransactionId, category, notes }) => ({
-        url: `bank/transactions/${transactionId}/reconcile`,
-        method: 'POST',
-        body: { internalTransactionId, category, notes },
-      }),
+      queryFn: async (params) => {
+        try {
+          const data = await LocalDataService.getInstance().reconcileTransaction(params);
+          return { data };
+        } catch (error) {
+          return { error: { status: 500, statusText: 'Internal Server Error', data: error } };
+        }
+      },
       invalidatesTags: ['BankTransaction'],
     }),
 
     unreconcileTransaction: builder.mutation<BankTransaction, string>({
-      query: (transactionId) => ({
-        url: `bank/transactions/${transactionId}/unreconcile`,
-        method: 'POST',
-      }),
+      queryFn: async (transactionId) => {
+        try {
+          const data = await LocalDataService.getInstance().unreconcileTransaction(transactionId);
+          return { data };
+        } catch (error) {
+          return { error: { status: 500, statusText: 'Internal Server Error', data: error } };
+        }
+      },
       invalidatesTags: ['BankTransaction'],
     }),
 
@@ -312,11 +358,14 @@ export const bankIntegrationApi = createApi({
       subcategory?: string;
       tags?: string[];
     }>({
-      query: ({ transactionId, category, subcategory, tags }) => ({
-        url: `bank/transactions/${transactionId}/categorize`,
-        method: 'POST',
-        body: { category, subcategory, tags },
-      }),
+      queryFn: async (params) => {
+        try {
+          const data = await LocalDataService.getInstance().categorizeBankTransaction(params);
+          return { data };
+        } catch (error) {
+          return { error: { status: 500, statusText: 'Internal Server Error', data: error } };
+        }
+      },
       invalidatesTags: ['BankTransaction'],
     }),
 
@@ -328,11 +377,14 @@ export const bankIntegrationApi = createApi({
       description?: string;
       scheduledDate?: string;
     }>({
-      query: (data) => ({
-        url: 'bank/transfers',
-        method: 'POST',
-        body: data,
-      }),
+      queryFn: async (data) => {
+        try {
+          const result = await LocalDataService.getInstance().createTransfer(data);
+          return { data: result };
+        } catch (error) {
+          return { error: { status: 500, statusText: 'Internal Server Error', data: error } };
+        }
+      },
       invalidatesTags: ['Transfer', 'BankAccount'],
     }),
 
@@ -344,10 +396,14 @@ export const bankIntegrationApi = createApi({
       endDate?: string;
       limit?: number;
     }>({
-      query: ({ fromAccountId, toAccountId, status, startDate, endDate, limit }) => ({
-        url: 'bank/transfers',
-        params: { fromAccountId, toAccountId, status, startDate, endDate, limit },
-      }),
+      queryFn: async (params) => {
+        try {
+          const data = await LocalDataService.getInstance().getTransfers(params);
+          return { data };
+        } catch (error) {
+          return { error: { status: 500, statusText: 'Internal Server Error', data: error } };
+        }
+      },
       providesTags: ['Transfer'],
     }),
 
@@ -355,11 +411,14 @@ export const bankIntegrationApi = createApi({
       transferId: string;
       reason?: string;
     }>({
-      query: ({ transferId, reason }) => ({
-        url: `bank/transfers/${transferId}/cancel`,
-        method: 'POST',
-        body: { reason },
-      }),
+      queryFn: async (params) => {
+        try {
+          await LocalDataService.getInstance().cancelTransfer(params);
+          return { data: undefined as any }; // Mock return
+        } catch (error) {
+          return { error: { status: 500, statusText: 'Internal Server Error', data: error } };
+        }
+      },
       invalidatesTags: ['Transfer'],
     }),
 
@@ -370,10 +429,14 @@ export const bankIntegrationApi = createApi({
       endDate: string;
       includePredictions?: boolean;
     }>({
-      query: ({ accountId, startDate, endDate, includePredictions }) => ({
-        url: `bank/accounts/${accountId}/analytics`,
-        params: { startDate, endDate, includePredictions },
-      }),
+      queryFn: async (params) => {
+        try {
+          const data = await LocalDataService.getInstance().getBankAnalytics(params);
+          return { data };
+        } catch (error) {
+          return { error: { status: 500, statusText: 'Internal Server Error', data: error } };
+        }
+      },
       providesTags: ['BankAccount'],
     }),
 
@@ -398,10 +461,14 @@ export const bankIntegrationApi = createApi({
       startDate: string;
       endDate: string;
     }>({
-      query: ({ startDate, endDate }) => ({
-        url: 'bank/analytics/cross-account',
-        params: { startDate, endDate },
-      }),
+      queryFn: async (params) => {
+        try {
+          const data = await LocalDataService.getInstance().getCrossAccountAnalytics(params);
+          return { data };
+        } catch (error) {
+          return { error: { status: 500, statusText: 'Internal Server Error', data: error } };
+        }
+      },
     }),
 
     // Institution Management
@@ -416,10 +483,14 @@ export const bankIntegrationApi = createApi({
       country?: string;
       search?: string;
     }>({
-      query: ({ country, search }) => ({
-        url: 'bank/institutions',
-        params: { country, search },
-      }),
+      queryFn: async (params) => {
+        try {
+          const data = await LocalDataService.getInstance().getSupportedInstitutions(params);
+          return { data };
+        } catch (error) {
+          return { error: { status: 500, statusText: 'Internal Server Error', data: error } };
+        }
+      },
     }),
 
     testConnection: builder.mutation<{
@@ -435,11 +506,14 @@ export const bankIntegrationApi = createApi({
       institutionCode: string;
       credentials: any;
     }>({
-      query: ({ institutionCode, credentials }) => ({
-        url: 'bank/test-connection',
-        method: 'POST',
-        body: { institutionCode, credentials },
-      }),
+      queryFn: async (params) => {
+        try {
+          const data = await LocalDataService.getInstance().testConnection(params);
+          return { data };
+        } catch (error) {
+          return { error: { status: 500, statusText: 'Internal Server Error', data: error } };
+        }
+      },
     }),
 
     // Batch Operations
@@ -453,11 +527,14 @@ export const bankIntegrationApi = createApi({
       subcategory?: string;
       tags?: string[];
     }>({
-      query: ({ transactionIds, category, subcategory, tags }) => ({
-        url: 'bank/transactions/batch-categorize',
-        method: 'POST',
-        body: { transactionIds, category, subcategory, tags },
-      }),
+      queryFn: async (params) => {
+        try {
+          const data = await LocalDataService.getInstance().batchCategorizeTransactions(params);
+          return { data };
+        } catch (error) {
+          return { error: { status: 500, statusText: 'Internal Server Error', data: error } };
+        }
+      },
       invalidatesTags: ['BankTransaction'],
     }),
 
@@ -472,11 +549,14 @@ export const bankIntegrationApi = createApi({
         notes?: string;
       }>;
     }>({
-      query: ({ reconciliations }) => ({
-        url: 'bank/transactions/batch-reconcile',
-        method: 'POST',
-        body: { reconciliations },
-      }),
+      queryFn: async (params) => {
+        try {
+          const data = await LocalDataService.getInstance().batchReconcileTransactions(params);
+          return { data };
+        } catch (error) {
+          return { error: { status: 500, statusText: 'Internal Server Error', data: error } };
+        }
+      },
       invalidatesTags: ['BankTransaction'],
     }),
 
@@ -491,11 +571,14 @@ export const bankIntegrationApi = createApi({
       data: string;
       mapping?: Record<string, string>;
     }>({
-      query: ({ accountId, format, data, mapping }) => ({
-        url: `bank/accounts/${accountId}/import`,
-        method: 'POST',
-        body: { format, data, mapping },
-      }),
+      queryFn: async (params) => {
+        try {
+          const data = await LocalDataService.getInstance().importTransactions(params);
+          return { data };
+        } catch (error) {
+          return { error: { status: 500, statusText: 'Internal Server Error', data: error } };
+        }
+      },
       invalidatesTags: ['BankTransaction'],
     }),
 
@@ -510,11 +593,14 @@ export const bankIntegrationApi = createApi({
       includeReconciled?: boolean;
       includeUnreconciled?: boolean;
     }>({
-      query: ({ accountId, startDate, endDate, format, includeReconciled, includeUnreconciled }) => ({
-        url: 'bank/transactions/export',
-        method: 'POST',
-        body: { accountId, startDate, endDate, format, includeReconciled, includeUnreconciled },
-      }),
+      queryFn: async (params) => {
+        try {
+          const data = await LocalDataService.getInstance().exportTransactions(params);
+          return { data };
+        } catch (error) {
+          return { error: { status: 500, statusText: 'Internal Server Error', data: error } };
+        }
+      },
     }),
   }),
 });

@@ -1,4 +1,5 @@
 import { createApi, fakeBaseQuery } from '@reduxjs/toolkit/query/react';
+import LocalDataService from '@/services/localDataService';
 
 export interface RecurringInvoiceTemplate {
   id: string;
@@ -177,6 +178,8 @@ export interface WhatsAppDelivery {
   createdAt: string;
 }
 
+export type InvoiceDelivery = EmailDelivery | WhatsAppDelivery;
+
 export const advancedInvoiceApi = createApi({
   reducerPath: 'advancedInvoiceApi',
   baseQuery: fakeBaseQuery(),
@@ -187,374 +190,335 @@ export const advancedInvoiceApi = createApi({
       isActive?: boolean;
       frequency?: string;
     }>({
-      query: ({ isActive, frequency }) => ({
-        url: 'invoices/templates/recurring',
-        params: { isActive, frequency },
-      }),
+      queryFn: async (params) => {
+        try {
+          const data = await LocalDataService.getInstance().getRecurringTemplates(params);
+          return { data };
+        } catch (error) {
+          return { error: { status: 500, statusText: 'Internal Server Error', data: error } };
+        }
+      },
       providesTags: ['Template'],
     }),
 
     getRecurringTemplate: builder.query<RecurringInvoiceTemplate, string>({
-      query: (id) => ({
-        url: `invoices/templates/recurring/${id}`,
-      }),
+      queryFn: async (id) => {
+        try {
+          const data = await LocalDataService.getInstance().getRecurringTemplate(id);
+          return { data: data! };
+        } catch (error) {
+          return { error: { status: 404, statusText: 'Not Found', data: error } };
+        }
+      },
       providesTags: (result, error, id) => [{ type: 'Template', id }],
     }),
 
-    createRecurringTemplate: builder.mutation<RecurringInvoiceTemplate, {
-      name: string;
-      description: string;
-      customerId: string;
-      items: InvoiceItem[];
-      paymentTerms: any;
-      frequency: string;
-      customFrequencyDays?: number;
-      nextDueDate: string;
-      autoGenerate: boolean;
-      sendEmail: boolean;
-      sendWhatsApp: boolean;
-      emailRecipients: string[];
-      whatsappRecipients: string[];
-    }>({
-      query: (data) => ({
-        url: 'invoices/templates/recurring',
-        method: 'POST',
-        body: data,
-      }),
+    createRecurringTemplate: builder.mutation<RecurringInvoiceTemplate, Partial<RecurringInvoiceTemplate>>({
+      queryFn: async (data) => {
+        try {
+          const result = await LocalDataService.getInstance().createRecurringTemplate(data);
+          return { data: result };
+        } catch (error) {
+          return { error: { status: 500, statusText: 'Internal Server Error', data: error } };
+        }
+      },
       invalidatesTags: ['Template'],
     }),
 
-    updateRecurringTemplate: builder.mutation<RecurringInvoiceTemplate, {
-      id: string;
-      data: Partial<RecurringInvoiceTemplate>;
-    }>({
-      query: ({ id, data }) => ({
-        url: `invoices/templates/recurring/${id}`,
-        method: 'PUT',
-        body: data,
-      }),
+    updateRecurringTemplate: builder.mutation<RecurringInvoiceTemplate, { id: string; data: Partial<RecurringInvoiceTemplate> }>({
+      queryFn: async ({ id, data }) => {
+        try {
+          const result = await LocalDataService.getInstance().updateRecurringTemplate(id, data);
+          return { data: result };
+        } catch (error) {
+          return { error: { status: 500, statusText: 'Internal Server Error', data: error } };
+        }
+      },
       invalidatesTags: (result, error, { id }) => [{ type: 'Template', id }],
     }),
 
     deleteRecurringTemplate: builder.mutation<void, string>({
-      query: (id) => ({
-        url: `invoices/templates/recurring/${id}`,
-        method: 'DELETE',
-      }),
+      queryFn: async (id) => {
+        try {
+          await LocalDataService.getInstance().deleteRecurringTemplate(id);
+          return { data: undefined };
+        } catch (error) {
+          return { error: { status: 500, statusText: 'Internal Server Error', data: error } };
+        }
+      },
       invalidatesTags: ['Template'],
     }),
 
-    // Advanced Invoice Management
+    // Advanced Invoices
     getAdvancedInvoices: builder.query<AdvancedInvoice[], {
       status?: string;
-      customerId?: string;
       startDate?: string;
       endDate?: string;
-      type?: string;
-      isRecurring?: boolean;
-      page?: number;
-      limit?: number;
+      customerId?: string;
     }>({
-      query: ({ status, customerId, startDate, endDate, type, isRecurring, page, limit }) => ({
-        url: 'invoices/advanced',
-        params: { status, customerId, startDate, endDate, type, isRecurring, page, limit },
-      }),
+      queryFn: async (params) => {
+        try {
+          const data = await LocalDataService.getInstance().getAdvancedInvoices(params);
+          return { data };
+        } catch (error) {
+          return { error: { status: 500, statusText: 'Internal Server Error', data: error } };
+        }
+      },
       providesTags: ['Invoice'],
     }),
 
     getAdvancedInvoice: builder.query<AdvancedInvoice, string>({
-      query: (id) => ({
-        url: `invoices/advanced/${id}`,
-      }),
+      queryFn: async (id) => {
+        try {
+          const data = await LocalDataService.getInstance().getAdvancedInvoice(id);
+          return { data: data! };
+        } catch (error) {
+          return { error: { status: 404, statusText: 'Not Found', data: error } };
+        }
+      },
       providesTags: (result, error, id) => [{ type: 'Invoice', id }],
     }),
 
-    createAdvancedInvoice: builder.mutation<AdvancedInvoice, {
-      customerId: string;
-      items: InvoiceItem[];
-      payment: any;
-      delivery?: any;
-      metadata?: any;
-    }>({
-      query: (data) => ({
-        url: 'invoices/advanced',
-        method: 'POST',
-        body: data,
-      }),
-      invalidatesTags: ['Invoice'],
+    createAdvancedInvoice: builder.mutation<AdvancedInvoice, Partial<AdvancedInvoice>>({
+      queryFn: async (data) => {
+        try {
+          const result = await LocalDataService.getInstance().createAdvancedInvoice(data);
+          return { data: result };
+        } catch (error) {
+          return { error: { status: 500, statusText: 'Internal Server Error', data: error } };
+        }
+      },
+      invalidatesTags: ['Invoice', 'Analytics'],
     }),
 
-    updateAdvancedInvoice: builder.mutation<AdvancedInvoice, {
-      id: string;
-      data: Partial<AdvancedInvoice>;
-    }>({
-      query: ({ id, data }) => ({
-        url: `invoices/advanced/${id}`,
-        method: 'PUT',
-        body: data,
-      }),
-      invalidatesTags: (result, error, { id }) => [{ type: 'Invoice', id }],
+    updateAdvancedInvoice: builder.mutation<AdvancedInvoice, { id: string; data: Partial<AdvancedInvoice> }>({
+      queryFn: async ({ id, data }) => {
+        try {
+          const result = await LocalDataService.getInstance().updateAdvancedInvoice(id, data);
+          return { data: result };
+        } catch (error) {
+          return { error: { status: 500, statusText: 'Internal Server Error', data: error } };
+        }
+      },
+      invalidatesTags: (result, error, { id }) => [{ type: 'Invoice', id }, 'Analytics'],
     }),
 
     deleteAdvancedInvoice: builder.mutation<void, string>({
-      query: (id) => ({
-        url: `invoices/advanced/${id}`,
-        method: 'DELETE',
-      }),
-      invalidatesTags: ['Invoice'],
+      queryFn: async (id) => {
+        try {
+          await LocalDataService.getInstance().deleteAdvancedInvoice(id);
+          return { data: undefined };
+        } catch (error) {
+          return { error: { status: 500, statusText: 'Internal Server Error', data: error } };
+        }
+      },
+      invalidatesTags: ['Invoice', 'Analytics'],
     }),
 
-    // Automatic NFE Generation
-    generateNFE: builder.mutation<AdvancedInvoice, {
+    // NF-e Integration
+    generateNFE: builder.mutation<AdvancedInvoice, string>({
+      queryFn: async (invoiceId) => {
+        try {
+          const data = await LocalDataService.getInstance().generateNFE(invoiceId);
+          return { data };
+        } catch (error) {
+          return { error: { status: 500, statusText: 'Internal Server Error', data: error } };
+        }
+      },
+      invalidatesTags: (result, error, id) => [{ type: 'Invoice', id }],
+    }),
+
+    cancelNFE: builder.mutation<AdvancedInvoice, { invoiceId: string; reason: string }>({
+      queryFn: async ({ invoiceId, reason }) => {
+        try {
+          const data = await LocalDataService.getInstance().cancelNFE(invoiceId, reason);
+          return { data };
+        } catch (error) {
+          return { error: { status: 500, statusText: 'Internal Server Error', data: error } };
+        }
+      },
+      invalidatesTags: (result, error, { invoiceId }) => [{ type: 'Invoice', id: invoiceId }],
+    }),
+
+    consultNFE: builder.query<{ status: string; protocol?: string; message?: string }, string>({
+      queryFn: async (invoiceId) => {
+        try {
+          const data = await LocalDataService.getInstance().consultNFE(invoiceId);
+          return { data };
+        } catch (error) {
+          return { error: { status: 500, statusText: 'Internal Server Error', data: error } };
+        }
+      },
+    }),
+
+    // Delivery
+    sendInvoiceEmail: builder.mutation<InvoiceDelivery, {
       invoiceId: string;
-      issueImmediately?: boolean;
-      testMode?: boolean;
+      recipients: string[];
+      subject?: string;
+      message?: string;
+      attachPDF?: boolean;
+      attachXML?: boolean;
     }>({
-      query: ({ invoiceId, issueImmediately, testMode }) => ({
-        url: `invoices/${invoiceId}/nfe/generate`,
-        method: 'POST',
-        body: { issueImmediately, testMode },
-      }),
-      invalidatesTags: ['Invoice'],
+      queryFn: async (params) => {
+        try {
+          const data = await LocalDataService.getInstance().sendInvoiceEmail(params);
+          return { data };
+        } catch (error) {
+          return { error: { status: 500, statusText: 'Internal Server Error', data: error } };
+        }
+      },
+      invalidatesTags: ['Delivery'],
     }),
 
-    cancelNFE: builder.mutation<AdvancedInvoice, {
-      invoiceId: string;
-      reason: string;
-      justificativa?: string;
-    }>({
-      query: ({ invoiceId, reason, justificativa }) => ({
-        url: `invoices/${invoiceId}/nfe/cancel`,
-        method: 'POST',
-        body: { reason, justificativa },
-      }),
-      invalidatesTags: ['Invoice'],
-    }),
-
-    consultNFE: builder.query<{
-      status: string;
-      key: string;
-      url?: string;
-      issuedAt?: string;
-      authorizedAt?: string;
-      events: Array<{
-        date: string;
-        description: string;
-        status: string;
-      }>;
-    }, string>({
-      query: (invoiceId) => ({
-        url: `invoices/${invoiceId}/nfe/consult`,
-      }),
-      providesTags: ['Invoice'],
-    }),
-
-    // Email Delivery
-    sendInvoiceEmail: builder.mutation<EmailDelivery, {
-      invoiceId: string;
-      to: string[];
-      cc?: string[];
-      bcc?: string[];
-      template?: string;
-      variables?: Record<string, string>;
-      attachments?: string[];
-    }>({
-      query: (data) => ({
-        url: 'invoices/delivery/email',
-        method: 'POST',
-        body: data,
-      }),
-      invalidatesTags: ['Delivery', 'Invoice'],
-    }),
-
-    getEmailDeliveries: builder.query<EmailDelivery[], {
-      invoiceId?: string;
-      status?: string;
-      startDate?: string;
-      endDate?: string;
-    }>({
-      query: ({ invoiceId, status, startDate, endDate }) => ({
-        url: 'invoices/delivery/email',
-        params: { invoiceId, status, startDate, endDate },
-      }),
+    getEmailDeliveries: builder.query<InvoiceDelivery[], string>({
+      queryFn: async (invoiceId) => {
+        try {
+          const data = await LocalDataService.getInstance().getEmailDeliveries(invoiceId);
+          return { data };
+        } catch (error) {
+          return { error: { status: 500, statusText: 'Internal Server Error', data: error } };
+        }
+      },
       providesTags: ['Delivery'],
     }),
 
-    // WhatsApp Delivery
-    sendInvoiceWhatsApp: builder.mutation<WhatsAppDelivery, {
+    sendInvoiceWhatsApp: builder.mutation<InvoiceDelivery, {
       invoiceId: string;
-      to: string[];
-      template?: string;
-      variables?: Record<string, string>;
-      includePDF?: boolean;
+      phone: string;
+      message?: string;
     }>({
-      query: (data) => ({
-        url: 'invoices/delivery/whatsapp',
-        method: 'POST',
-        body: data,
-      }),
-      invalidatesTags: ['Delivery', 'Invoice'],
+      queryFn: async (params) => {
+        try {
+          const data = await LocalDataService.getInstance().sendInvoiceWhatsApp(params);
+          return { data };
+        } catch (error) {
+          return { error: { status: 500, statusText: 'Internal Server Error', data: error } };
+        }
+      },
+      invalidatesTags: ['Delivery'],
     }),
 
-    getWhatsAppDeliveries: builder.query<WhatsAppDelivery[], {
-      invoiceId?: string;
-      status?: string;
-      startDate?: string;
-      endDate?: string;
-    }>({
-      query: ({ invoiceId, status, startDate, endDate }) => ({
-        url: 'invoices/delivery/whatsapp',
-        params: { invoiceId, status, startDate, endDate },
-      }),
+    getWhatsAppDeliveries: builder.query<InvoiceDelivery[], string>({
+      queryFn: async (invoiceId) => {
+        try {
+          const data = await LocalDataService.getInstance().getWhatsAppDeliveries(invoiceId);
+          return { data };
+        } catch (error) {
+          return { error: { status: 500, statusText: 'Internal Server Error', data: error } };
+        }
+      },
       providesTags: ['Delivery'],
     }),
 
-    // Invoice Analytics
+    // Analytics & Reports
     getInvoiceAnalytics: builder.query<InvoiceAnalytics, {
       startDate: string;
       endDate: string;
-      groupBy?: 'month' | 'quarter' | 'year';
-      customerId?: string;
     }>({
-      query: ({ startDate, endDate, groupBy, customerId }) => ({
-        url: 'invoices/analytics',
-        params: { startDate, endDate, groupBy, customerId },
-      }),
+      queryFn: async (params) => {
+        try {
+          const data = await LocalDataService.getInstance().getInvoiceAnalytics(params);
+          return { data };
+        } catch (error) {
+          return { error: { status: 500, statusText: 'Internal Server Error', data: error } };
+        }
+      },
       providesTags: ['Analytics'],
     }),
 
-    getCustomerInvoiceHistory: builder.query<{
-      customerId: string;
-      invoices: AdvancedInvoice[];
-      summary: {
-        totalInvoices: number;
-        totalAmount: number;
-        paidAmount: number;
-        pendingAmount: number;
-        averagePaymentTime: number;
-        latePaymentRate: number;
-      };
-    }, {
-      customerId: string;
-      startDate?: string;
-      endDate?: string;
-      limit?: number;
-    }>({
-      query: ({ customerId, startDate, endDate, limit }) => ({
-        url: `invoices/customers/${customerId}/history`,
-        params: { startDate, endDate, limit },
-      }),
+    getCustomerInvoiceHistory: builder.query<AdvancedInvoice[], string>({
+      queryFn: async (customerId) => {
+        try {
+          const data = await LocalDataService.getInstance().getCustomerInvoiceHistory(customerId);
+          return { data };
+        } catch (error) {
+          return { error: { status: 500, statusText: 'Internal Server Error', data: error } };
+        }
+      },
       providesTags: ['Invoice'],
     }),
 
     // Batch Operations
-    batchGenerateInvoices: builder.mutation<{
-      generated: number;
-      failed: number;
-      errors: string[];
-    }, {
-      templateIds: string[];
-      dateRange?: { startDate: string; endDate: string };
-    }>({
-      query: ({ templateIds, dateRange }) => ({
-        url: 'invoices/batch/generate',
-        method: 'POST',
-        body: { templateIds, dateRange },
-      }),
+    batchGenerateInvoices: builder.mutation<{ success: string[]; failed: string[] }, string[]>({
+      queryFn: async (invoiceIds) => {
+        try {
+          const data = await LocalDataService.getInstance().batchGenerateInvoices(invoiceIds);
+          return { data };
+        } catch (error) {
+          return { error: { status: 500, statusText: 'Internal Server Error', data: error } };
+        }
+      },
       invalidatesTags: ['Invoice'],
     }),
 
-    batchSendInvoices: builder.mutation<{
-      sent: number;
-      failed: number;
-      errors: string[];
-    }, {
+    batchSendInvoices: builder.mutation<{ success: string[]; failed: string[] }, {
       invoiceIds: string[];
-      method: 'email' | 'whatsapp' | 'both';
+      channel: 'email' | 'whatsapp';
     }>({
-      query: ({ invoiceIds, method }) => ({
-        url: 'invoices/batch/send',
-        method: 'POST',
-        body: { invoiceIds, method },
-      }),
+      queryFn: async (params) => {
+        try {
+          const data = await LocalDataService.getInstance().batchSendInvoices(params);
+          return { data };
+        } catch (error) {
+          return { error: { status: 500, statusText: 'Internal Server Error', data: error } };
+        }
+      },
       invalidatesTags: ['Delivery'],
     }),
 
-    batchCancelNFEs: builder.mutation<{
-      cancelled: number;
-      failed: number;
-      errors: string[];
-    }, {
+    batchCancelNFEs: builder.mutation<{ success: string[]; failed: string[] }, {
       invoiceIds: string[];
       reason: string;
     }>({
-      query: ({ invoiceIds, reason }) => ({
-        url: 'invoices/batch/cancel-nfe',
-        method: 'POST',
-        body: { invoiceIds, reason },
-      }),
+      queryFn: async (params) => {
+        try {
+          const data = await LocalDataService.getInstance().batchCancelNFEs(params);
+          return { data };
+        } catch (error) {
+          return { error: { status: 500, statusText: 'Internal Server Error', data: error } };
+        }
+      },
       invalidatesTags: ['Invoice'],
     }),
 
-    // Advanced Search and Filtering
-    searchInvoices: builder.query<{
-      invoices: AdvancedInvoice[];
-      total: number;
-      page: number;
-      totalPages: number;
-    }, {
+    // Search
+    searchInvoices: builder.query<AdvancedInvoice[], {
       query: string;
-      filters?: {
-        status?: string[];
-        customerId?: string[];
-        dateRange?: { startDate: string; endDate: string };
-        amountRange?: { min: number; max: number };
-        tags?: string[];
-      };
-      sortBy?: string;
-      sortOrder?: 'asc' | 'desc';
-      page?: number;
-      limit?: number;
+      filters?: any;
     }>({
-      query: ({ query, filters, sortBy, sortOrder, page, limit }) => ({
-        url: 'invoices/search',
-        method: 'POST',
-        body: { query, filters, sortBy, sortOrder, page, limit },
-      }),
+      queryFn: async (params) => {
+        try {
+          const data = await LocalDataService.getInstance().searchInvoices(params);
+          return { data };
+        } catch (error) {
+          return { error: { status: 500, statusText: 'Internal Server Error', data: error } };
+        }
+      },
       providesTags: ['Invoice'],
     }),
 
-    // Invoice Templates
-    getInvoiceTemplates: builder.query<Array<{
-      id: string;
-      name: string;
-      description: string;
-      type: 'service' | 'product' | 'mixed';
-      items: InvoiceItem[];
-      isDefault: boolean;
-      usageCount: number;
-    }>, {
-      type?: string;
-    }>({
-      query: ({ type }) => ({
-        url: 'invoices/templates',
-        params: { type },
-      }),
-      providesTags: ['Template'],
+    // Templates
+    getInvoiceTemplates: builder.query<any[], void>({
+      queryFn: async () => {
+        try {
+          const data = await LocalDataService.getInstance().getInvoiceTemplates();
+          return { data };
+        } catch (error) {
+          return { error: { status: 500, statusText: 'Internal Server Error', data: error } };
+        }
+      },
     }),
 
-    createInvoiceTemplate: builder.mutation<any, {
-      name: string;
-      description: string;
-      type: string;
-      items: InvoiceItem[];
-    }>({
-      query: (data) => ({
-        url: 'invoices/templates',
-        method: 'POST',
-        body: data,
-      }),
-      invalidatesTags: ['Template'],
+    createInvoiceTemplate: builder.mutation<any, any>({
+      queryFn: async (data) => {
+        try {
+          const result = await LocalDataService.getInstance().createInvoiceTemplate(data);
+          return { data: result };
+        } catch (error) {
+          return { error: { status: 500, statusText: 'Internal Server Error', data: error } };
+        }
+      },
     }),
   }),
 });

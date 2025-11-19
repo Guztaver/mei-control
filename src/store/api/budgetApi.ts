@@ -1,11 +1,12 @@
 import { createApi, fakeBaseQuery } from '@reduxjs/toolkit/query/react';
-import { 
-  Budget, 
-  BudgetAnalytics, 
-  FinancialGoal, 
-  BudgetAlert, 
-  CreateBudgetData, 
-  CreateGoalData, 
+import LocalDataService from '@/services/localDataService';
+import {
+  Budget,
+  BudgetAnalytics,
+  FinancialGoal,
+  BudgetAlert,
+  CreateBudgetData,
+  CreateGoalData,
   BudgetProgress,
   BudgetCategory
 } from '@/types/budget';
@@ -17,135 +18,197 @@ export const budgetApi = createApi({
   endpoints: (builder) => ({
     // Budget endpoints
     getBudgets: builder.query<Budget[], { period?: string; isActive?: boolean }>({
-      query: ({ period, isActive }) => ({
-        url: 'budgets',
-        params: { period, isActive },
-      }),
+      queryFn: async () => {
+        try {
+          const data = await LocalDataService.getInstance().getBudgets();
+          return { data };
+        } catch (error) {
+          return { error: { status: 500, statusText: 'Internal Server Error', data: error } };
+        }
+      },
       providesTags: ['Budget'],
     }),
 
     getBudget: builder.query<Budget, string>({
-      query: (id) => ({
-        url: `budgets/${id}`,
-      }),
+      queryFn: async (id) => {
+        try {
+          const data = await LocalDataService.getInstance().getBudget(id);
+          return { data: data! };
+        } catch (error) {
+          return { error: { status: 404, statusText: 'Not Found', data: error } };
+        }
+      },
       providesTags: (result, error, id) => [{ type: 'Budget', id }],
     }),
 
     createBudget: builder.mutation<Budget, CreateBudgetData>({
-      query: (budgetData) => ({
-        url: 'budgets',
-        method: 'POST',
-        body: budgetData,
-      }),
+      queryFn: async (budgetData) => {
+        try {
+          const data = await LocalDataService.getInstance().createBudget(budgetData);
+          return { data };
+        } catch (error) {
+          return { error: { status: 500, statusText: 'Internal Server Error', data: error } };
+        }
+      },
       invalidatesTags: ['Budget', 'BudgetAnalytics'],
     }),
 
     updateBudget: builder.mutation<Budget, { id: string; data: Partial<CreateBudgetData> }>({
-      query: ({ id, data }) => ({
-        url: `budgets/${id}`,
-        method: 'PUT',
-        body: data,
-      }),
+      queryFn: async ({ id, data }) => {
+        try {
+          const result = await LocalDataService.getInstance().updateBudget(id, data);
+          return { data: result };
+        } catch (error) {
+          return { error: { status: 500, statusText: 'Internal Server Error', data: error } };
+        }
+      },
       invalidatesTags: (result, error, { id }) => [{ type: 'Budget', id }, 'BudgetAnalytics'],
     }),
 
     deleteBudget: builder.mutation<void, string>({
-      query: (id) => ({
-        url: `budgets/${id}`,
-        method: 'DELETE',
-      }),
+      queryFn: async (id) => {
+        try {
+          await LocalDataService.getInstance().deleteBudget(id);
+          return { data: undefined };
+        } catch (error) {
+          return { error: { status: 500, statusText: 'Internal Server Error', data: error } };
+        }
+      },
       invalidatesTags: ['Budget', 'BudgetAnalytics'],
     }),
 
     getBudgetProgress: builder.query<BudgetProgress[], string>({
-      query: (budgetId) => ({
-        url: `budgets/${budgetId}/progress`,
-      }),
+      queryFn: async (budgetId) => {
+        try {
+          const data = await LocalDataService.getInstance().getBudgetProgress(budgetId);
+          return { data };
+        } catch (error) {
+          return { error: { status: 500, statusText: 'Internal Server Error', data: error } };
+        }
+      },
       providesTags: (result, error, budgetId) => [{ type: 'Budget', id: budgetId }],
     }),
 
     // Financial Goals endpoints
     getGoals: builder.query<FinancialGoal[], { category?: string; isActive?: boolean }>({
-      query: ({ category, isActive }) => ({
-        url: 'goals',
-        params: { category, isActive },
-      }),
+      queryFn: async () => {
+        try {
+          const data = await LocalDataService.getInstance().getGoals();
+          return { data };
+        } catch (error) {
+          return { error: { status: 500, statusText: 'Internal Server Error', data: error } };
+        }
+      },
       providesTags: ['Goal'],
     }),
 
     getGoal: builder.query<FinancialGoal, string>({
-      query: (id) => ({
-        url: `goals/${id}`,
-      }),
+      queryFn: async (id) => {
+        try {
+          const data = await LocalDataService.getInstance().getGoal(id);
+          return { data: data! };
+        } catch (error) {
+          return { error: { status: 404, statusText: 'Not Found', data: error } };
+        }
+      },
       providesTags: (result, error, id) => [{ type: 'Goal', id }],
     }),
 
     createGoal: builder.mutation<FinancialGoal, CreateGoalData>({
-      query: (goalData) => ({
-        url: 'goals',
-        method: 'POST',
-        body: goalData,
-      }),
+      queryFn: async (goalData) => {
+        try {
+          const data = await LocalDataService.getInstance().createGoal(goalData);
+          return { data };
+        } catch (error) {
+          return { error: { status: 500, statusText: 'Internal Server Error', data: error } };
+        }
+      },
       invalidatesTags: ['Goal'],
     }),
 
     updateGoal: builder.mutation<FinancialGoal, { id: string; data: Partial<CreateGoalData> }>({
-      query: ({ id, data }) => ({
-        url: `goals/${id}`,
-        method: 'PUT',
-        body: data,
-      }),
+      queryFn: async ({ id, data }) => {
+        try {
+          const result = await LocalDataService.getInstance().updateGoal(id, data);
+          return { data: result };
+        } catch (error) {
+          return { error: { status: 500, statusText: 'Internal Server Error', data: error } };
+        }
+      },
       invalidatesTags: (result, error, { id }) => [{ type: 'Goal', id }],
     }),
 
     deleteGoal: builder.mutation<void, string>({
-      query: (id) => ({
-        url: `goals/${id}`,
-        method: 'DELETE',
-      }),
+      queryFn: async (id) => {
+        try {
+          await LocalDataService.getInstance().deleteGoal(id);
+          return { data: undefined };
+        } catch (error) {
+          return { error: { status: 500, statusText: 'Internal Server Error', data: error } };
+        }
+      },
       invalidatesTags: ['Goal'],
     }),
 
     updateGoalProgress: builder.mutation<FinancialGoal, { id: string; amount: number }>({
-      query: ({ id, amount }) => ({
-        url: `goals/${id}/progress`,
-        method: 'POST',
-        body: { amount },
-      }),
+      queryFn: async ({ id, amount }) => {
+        try {
+          const result = await LocalDataService.getInstance().updateGoalProgress(id, amount);
+          return { data: result };
+        } catch (error) {
+          return { error: { status: 500, statusText: 'Internal Server Error', data: error } };
+        }
+      },
       invalidatesTags: (result, error, { id }) => [{ type: 'Goal', id }],
     }),
 
     // Budget Analytics endpoints
     getBudgetAnalytics: builder.query<BudgetAnalytics, { period?: string }>({
-      query: ({ period }) => ({
-        url: 'budgets/analytics',
-        params: { period },
-      }),
+      queryFn: async () => {
+        try {
+          const data = await LocalDataService.getInstance().getBudgetAnalytics();
+          return { data };
+        } catch (error) {
+          return { error: { status: 500, statusText: 'Internal Server Error', data: error } };
+        }
+      },
       providesTags: ['BudgetAnalytics'],
     }),
 
     getBudgetAlerts: builder.query<BudgetAlert[], { isRead?: boolean }>({
-      query: ({ isRead }) => ({
-        url: 'budgets/alerts',
-        params: { isRead },
-      }),
+      queryFn: async () => {
+        try {
+          const data = await LocalDataService.getInstance().getBudgetAlerts();
+          return { data };
+        } catch (error) {
+          return { error: { status: 500, statusText: 'Internal Server Error', data: error } };
+        }
+      },
       providesTags: ['BudgetAlert'],
     }),
 
     markAlertAsRead: builder.mutation<void, string>({
-      query: (alertId) => ({
-        url: `budgets/alerts/${alertId}/read`,
-        method: 'POST',
-      }),
+      queryFn: async (alertId) => {
+        try {
+          await LocalDataService.getInstance().markAlertAsRead(alertId);
+          return { data: undefined };
+        } catch (error) {
+          return { error: { status: 500, statusText: 'Internal Server Error', data: error } };
+        }
+      },
       invalidatesTags: ['BudgetAlert'],
     }),
 
     // Budget Categories
     getBudgetCategories: builder.query<BudgetCategory[], { period?: string }>({
-      query: ({ period }) => ({
-        url: 'budgets/categories',
-        params: { period },
-      }),
+      queryFn: async () => {
+        try {
+          const data = await LocalDataService.getInstance().getBudgetCategories();
+          return { data };
+        } catch (error) {
+          return { error: { status: 500, statusText: 'Internal Server Error', data: error } };
+        }
+      },
       providesTags: ['BudgetAnalytics'],
     }),
   }),

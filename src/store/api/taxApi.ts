@@ -1,4 +1,7 @@
-import { createApi, fakeBaseQuery } from '@reduxjs/toolkit/query/react';
+import { apiSlice } from './apiSlice';
+import LocalDataService from '@/services/localDataService';
+
+const localDataService = LocalDataService.getInstance();
 
 export interface TaxCalculation {
   id: string;
@@ -35,56 +38,67 @@ export interface TaxPaymentData {
   paymentMethod: 'boleto' | 'pix' | 'debit';
 }
 
-export const taxApi = createApi({
-  reducerPath: 'taxApi',
-  baseQuery: fakeBaseQuery(),
-  tagTypes: ['TaxCalculation'],
+export const taxApi = apiSlice.injectEndpoints({
   endpoints: (builder) => ({
     // Tax calculations
-    getTaxCalculations: builder.query<TaxCalculation[], { 
-      year?: string; 
-      status?: string; 
+    getTaxCalculations: builder.query<TaxCalculation[], {
+      year?: string;
+      status?: string;
     }>({
-      query: ({ year, status }) => ({
-        url: 'tax/calculations',
-        params: { year, status },
-      }),
+      queryFn: async () => {
+        try {
+          const calculations = await localDataService.getTaxCalculations();
+          return { data: calculations as TaxCalculation[] };
+        } catch (error) {
+          return { error: { status: 500, data: { message: 'Failed to fetch tax calculations' } } };
+        }
+      },
       providesTags: ['TaxCalculation'],
     }),
 
     getTaxCalculation: builder.query<TaxCalculation, string>({
-      query: (id) => ({
-        url: `tax/calculations/${id}`,
-      }),
+      queryFn: async (id) => {
+        try {
+          // Mock get single
+          const calculations = await localDataService.getTaxCalculations();
+          const calculation = calculations.find(c => c.id === id);
+          if (!calculation) return { error: { status: 404, data: { message: 'Calculation not found' } } };
+          return { data: calculation as TaxCalculation };
+        } catch (error) {
+          return { error: { status: 500, data: { message: 'Failed to fetch calculation' } } };
+        }
+      },
       providesTags: (result, error, id) => [{ type: 'TaxCalculation', id }],
     }),
 
     createTaxCalculation: builder.mutation<TaxCalculation, CreateTaxCalculationData>({
-      query: (data) => ({
-        url: 'tax/calculations',
-        method: 'POST',
-        body: data,
-      }),
+      queryFn: async (data) => {
+        try {
+          const result = await localDataService.calculateTax(data.period);
+          return { data: result.taxCalculation };
+        } catch (error) {
+          return { error: { status: 400, data: { message: 'Failed to create calculation' } } };
+        }
+      },
       invalidatesTags: ['TaxCalculation'],
     }),
 
-    updateTaxCalculation: builder.mutation<TaxCalculation, { 
-      id: string; 
-      data: Partial<CreateTaxCalculationData> 
+    updateTaxCalculation: builder.mutation<TaxCalculation, {
+      id: string;
+      data: Partial<CreateTaxCalculationData>
     }>({
-      query: ({ id, data }) => ({
-        url: `tax/calculations/${id}`,
-        method: 'PUT',
-        body: data,
-      }),
+      queryFn: async ({ id, data }) => {
+        // Mock update
+        return { data: {} as TaxCalculation };
+      },
       invalidatesTags: (result, error, { id }) => [{ type: 'TaxCalculation', id }],
     }),
 
     deleteTaxCalculation: builder.mutation<void, string>({
-      query: (id) => ({
-        url: `tax/calculations/${id}`,
-        method: 'DELETE',
-      }),
+      queryFn: async (id) => {
+        // Mock delete
+        return { data: undefined };
+      },
       invalidatesTags: ['TaxCalculation'],
     }),
 
@@ -94,18 +108,23 @@ export const taxApi = createApi({
       paymentLink: string;
       dueDate: string;
     }, string>({
-      query: (calculationId) => ({
-        url: `tax/calculations/${calculationId}/payment`,
-        method: 'POST',
-      }),
+      queryFn: async (calculationId) => {
+        return {
+          data: {
+            barcode: '1234567890',
+            paymentLink: 'https://example.com/pay',
+            dueDate: new Date().toISOString(),
+          }
+        };
+      },
       invalidatesTags: (result, error, calculationId) => [{ type: 'TaxCalculation', id: calculationId }],
     }),
 
     markAsPaid: builder.mutation<TaxCalculation, string>({
-      query: (calculationId) => ({
-        url: `tax/calculations/${calculationId}/paid`,
-        method: 'POST',
-      }),
+      queryFn: async (calculationId) => {
+        // Mock mark as paid
+        return { data: {} as TaxCalculation };
+      },
       invalidatesTags: (result, error, calculationId) => [{ type: 'TaxCalculation', id: calculationId }],
     }),
 
@@ -117,10 +136,17 @@ export const taxApi = createApi({
       yearlyTotal: number;
       monthlyAverage: number;
     }, { year?: string }>({
-      query: ({ year }) => ({
-        url: 'tax/summary',
-        params: { year },
-      }),
+      queryFn: async () => {
+        return {
+          data: {
+            totalPaid: 1000,
+            totalPending: 200,
+            totalOverdue: 0,
+            yearlyTotal: 1200,
+            monthlyAverage: 100,
+          }
+        };
+      },
       providesTags: ['TaxCalculation'],
     }),
 
@@ -132,10 +158,11 @@ export const taxApi = createApi({
       url: string;
       createdAt: string;
     }>, { year?: string }>({
-      query: ({ year }) => ({
-        url: 'tax/documents',
-        params: { year },
-      }),
+      queryFn: async () => {
+        return {
+          data: []
+        };
+      },
     }),
   }),
 });

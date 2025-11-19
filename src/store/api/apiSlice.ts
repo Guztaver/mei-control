@@ -12,6 +12,22 @@ const fakeBaseQuery = () => {
 export const apiSlice = createApi({
   reducerPath: 'api',
   baseQuery: fakeBaseQuery(),
-  tagTypes: ['User', 'Transaction', 'Invoice', 'TaxCalculation', 'Insight'],
+  tagTypes: [
+    'User',
+    'Transaction',
+    'Invoice',
+    'TaxCalculation',
+    'Insight',
+    'PixKey',
+    'PixTransaction',
+    'PixQRCode',
+    'PixSettings',
+    'NFE',
+    'NFEConfig',
+    'NFETemplate',
+    'Budget',
+    'Category',
+    'BankIntegration'
+  ],
   endpoints: () => ({}),
 });
