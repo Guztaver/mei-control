@@ -1,10 +1,10 @@
-import { Response } from "express";
 import { PrismaClient } from "@prisma/client";
+import type { Response } from "express";
+import type { AuthRequest } from "@/middleware/auth";
 import { asyncHandler } from "@/middleware/errorHandler";
-import { AuthRequest } from "@/middleware/auth";
 import {
-	buildAIInsightWhereClause,
 	AIInsightQueryParamsSchema,
+	buildAIInsightWhereClause,
 	MetricsQueryParamsSchema,
 } from "@/types/prisma.types";
 
@@ -15,7 +15,10 @@ const prisma = new PrismaClient();
 // @access  Private
 export const getInsights = asyncHandler(
 	async (req: AuthRequest, res: Response) => {
-		const userId = req.user!.id;
+		const userId = req.user?.id;
+		if (!userId) {
+			return res.status(401).json({ error: "User not authenticated" });
+		}
 
 		// Validate and parse query parameters
 		const queryParams = AIInsightQueryParamsSchema.parse(req.query);
@@ -41,7 +44,7 @@ export const getInsights = asyncHandler(
 export const getInsight = asyncHandler(
 	async (req: AuthRequest, res: Response) => {
 		const { id } = req.params;
-		const userId = req.user!.id;
+		const userId = req.user?.id;
 
 		const insight = await prisma.aIInsight.findFirst({
 			where: { id, userId },
@@ -67,7 +70,7 @@ export const getInsight = asyncHandler(
 export const markInsightAsRead = asyncHandler(
 	async (req: AuthRequest, res: Response) => {
 		const { id } = req.params;
-		const userId = req.user!.id;
+		const userId = req.user?.id;
 
 		const insight = await prisma.aIInsight.findFirst({
 			where: { id, userId },
@@ -98,7 +101,7 @@ export const markInsightAsRead = asyncHandler(
 export const deleteInsight = asyncHandler(
 	async (req: AuthRequest, res: Response) => {
 		const { id } = req.params;
-		const userId = req.user!.id;
+		const userId = req.user?.id;
 
 		// Check if insight exists and belongs to user
 		const existingInsight = await prisma.aIInsight.findFirst({
@@ -128,7 +131,7 @@ export const deleteInsight = asyncHandler(
 // @access  Private
 export const getFinancialMetrics = asyncHandler(
 	async (req: AuthRequest, res: Response) => {
-		const userId = req.user!.id;
+		const userId = req.user?.id;
 
 		// Validate and parse query parameters
 		const queryParams = MetricsQueryParamsSchema.parse(req.query);
@@ -136,8 +139,8 @@ export const getFinancialMetrics = asyncHandler(
 		// Default to current month if no period provided
 		const currentPeriod =
 			queryParams.period || new Date().toISOString().slice(0, 7);
-		const startDate = new Date(currentPeriod + "-01");
-		const endDate = new Date(currentPeriod + "-31");
+		const startDate = new Date(`${currentPeriod}-01`);
+		const endDate = new Date(`${currentPeriod}-31`);
 
 		// Previous month for comparison
 		const previousPeriod = new Date(startDate);
@@ -245,15 +248,15 @@ export const getFinancialMetrics = asyncHandler(
 // @access  Private
 export const getExpenseCategories = asyncHandler(
 	async (req: AuthRequest, res: Response) => {
-		const userId = req.user!.id;
+		const userId = req.user?.id;
 
 		// Validate and parse query parameters
 		const queryParams = MetricsQueryParamsSchema.parse(req.query);
 
 		const currentPeriod =
 			queryParams.period || new Date().toISOString().slice(0, 7);
-		const startDate = new Date(currentPeriod + "-01");
-		const endDate = new Date(currentPeriod + "-31");
+		const startDate = new Date(`${currentPeriod}-01`);
+		const endDate = new Date(`${currentPeriod}-31`);
 
 		const expenses = await prisma.transaction.groupBy({
 			by: ["category"],
@@ -276,7 +279,9 @@ export const getExpenseCategories = asyncHandler(
 				name: expense.category!,
 				amount: Number(expense._sum.amount!),
 				percentage:
-					totalExpenses > 0 ? (Number(expense._sum.amount!) / totalExpenses) * 100 : 0,
+					totalExpenses > 0
+						? (Number(expense._sum.amount!) / totalExpenses) * 100
+						: 0,
 				trend: "stable" as const, // TODO: Calculate trend based on historical data
 			}))
 			.sort((a, b) => b.amount - a.amount);

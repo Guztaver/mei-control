@@ -19,7 +19,7 @@ export const usePerformanceMonitor = (options: UsePerformanceMonitorOptions = {}
   } = options;
 
   const performanceService = PerformanceService.getInstance();
-  const renderStartTime = useRef<number>();
+  const renderStartTime = useRef<number>(0);
   const interactionCount = useRef<number>(0);
 
   // Track render time

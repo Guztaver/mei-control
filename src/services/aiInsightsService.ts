@@ -151,6 +151,8 @@ class AIInsightsService {
   private analyzeRevenue(transactions: Transaction[], pixTransactions: PixTransaction[]): AIInsight[] {
     const insights: AIInsight[] = [];
     
+    if (!Array.isArray(transactions) || !Array.isArray(pixTransactions)) return insights;
+    
     const revenueTransactions = transactions.filter(t => t.type === 'income');
     const revenuePixTransactions = pixTransactions.filter(t => t.status === 'completed');
     
@@ -243,6 +245,8 @@ class AIInsightsService {
   private analyzeExpenses(transactions: Transaction[]): AIInsight[] {
     const insights: AIInsight[] = [];
     
+    if (!Array.isArray(transactions)) return insights;
+    
     const expenseTransactions = transactions.filter(t => t.type === 'expense');
     
     if (expenseTransactions.length === 0) return insights;
@@ -318,6 +322,8 @@ class AIInsightsService {
   private analyzeCashFlow(transactions: Transaction[], pixTransactions: PixTransaction[]): AIInsight[] {
     const insights: AIInsight[] = [];
     
+    if (!Array.isArray(transactions) || !Array.isArray(pixTransactions)) return insights;
+    
     const allTransactions = [
       ...transactions.map(t => ({ ...t, source: 'transaction' })),
       ...pixTransactions.filter(t => t.status === 'completed').map(t => ({
@@ -370,6 +376,8 @@ class AIInsightsService {
   // Analyze tax implications
   private analyzeTaxes(transactions: Transaction[], nfes: NFE[]): AIInsight[] {
     const insights: AIInsight[] = [];
+    
+    if (!Array.isArray(transactions) || !Array.isArray(nfes)) return insights;
     
     const revenueTransactions = transactions.filter(t => t.type === 'income');
     const totalRevenue = revenueTransactions.reduce((sum, t) => sum + t.amount, 0);
@@ -428,6 +436,8 @@ class AIInsightsService {
   private analyzeEfficiency(transactions: Transaction[], pixTransactions: PixTransaction[], nfes: NFE[]): AIInsight[] {
     const insights: AIInsight[] = [];
 
+    if (!Array.isArray(transactions) || !Array.isArray(pixTransactions) || !Array.isArray(nfes)) return insights;
+
     // Transaction efficiency
     const totalTransactions = transactions.length + pixTransactions.length;
     const digitalTransactions = pixTransactions.length + 
@@ -477,6 +487,8 @@ class AIInsightsService {
     pixTransactions: PixTransaction[]
   ): Promise<FinancialPrediction[]> {
     const predictions: FinancialPrediction[] = [];
+    
+    if (!Array.isArray(transactions) || !Array.isArray(pixTransactions)) return predictions;
     
     // Combine all revenue data
     const allRevenue = [
@@ -536,52 +548,7 @@ class AIInsightsService {
     return predictions;
   }
 
-  // Analyze cash flow
-  async analyzeCashFlow(
-    transactions: Transaction[],
-    pixTransactions: PixTransaction[]
-  ): Promise<CashFlowAnalysis> {
-    const allTransactions = [
-      ...transactions.map(t => ({ ...t, source: 'transaction' })),
-      ...pixTransactions.filter(t => t.status === 'completed').map(t => ({
-        ...t,
-        type: 'income' as const,
-        source: 'pix' as const,
-        date: t.createdAt
-      }))
-    ];
 
-    const currentBalance = allTransactions.reduce((sum, t) => {
-      return sum + (t.type === 'income' ? t.amount : -t.amount);
-    }, 0);
-
-    // Project future cash flow based on patterns
-    const projectedBalance = currentBalance * 1.05; // Simple 5% growth projection
-
-    const riskLevel = projectedBalance < currentBalance * 0.9 ? 'high' :
-                     projectedBalance < currentBalance * 0.95 ? 'medium' : 'low';
-
-    const recommendations = [];
-    if (riskLevel === 'high') {
-      recommendations.push('Reduza despesas imediatamente');
-      recommendations.push('Busque aumentar as receitas');
-      recommendations.push('Considere uma linha de crédito emergencial');
-    } else if (riskLevel === 'medium') {
-      recommendations.push('Monitore o fluxo de caixa semanalmente');
-      recommendations.push('Evite grandes despesas não planejadas');
-    } else {
-      recommendations.push('Mantenha o bom controle financeiro');
-      recommendations.push('Considere investimentos de baixo risco');
-    }
-
-    return {
-      currentBalance,
-      projectedBalance,
-      riskLevel,
-      recommendations,
-      cashFlowItems: [] // Would be populated with actual projected items
-    };
-  }
 
   // Helper methods
   private groupByMonth(transactions: any[]): Record<string, number> {

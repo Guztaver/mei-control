@@ -5,8 +5,10 @@ import { Card } from '@/components/common/Card';
 import { Text } from 'react-native';
 import { COLORS, SIZES, SPACING } from '@/utils/constants';
 import { useNavigation } from '@react-navigation/native';
+import { CompositeNavigationProp } from '@react-navigation/native';
+import { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { MainTabParamList } from '@/navigation/types';
+import { MainTabParamList, TransactionStackParamList } from '@/navigation/types';
 
 interface QuickAction {
   id: string;
@@ -19,7 +21,12 @@ interface QuickAction {
 }
 
 export const QuickActions: React.FC = () => {
-  const navigation = useNavigation<NativeStackNavigationProp<MainTabParamList>>();
+  const navigation = useNavigation<
+    CompositeNavigationProp<
+      BottomTabNavigationProp<MainTabParamList>,
+      NativeStackNavigationProp<TransactionStackParamList>
+    >
+  >();
 
   const quickActions: QuickAction[] = [
     {
@@ -61,7 +68,7 @@ export const QuickActions: React.FC = () => {
   const handleActionPress = (action: QuickAction) => {
     if (action.screen === 'Transactions' && action.params) {
       // Navigate to add transaction screen
-      navigation.navigate('Transactions', {
+      (navigation as any).navigate('Transactions', {
         screen: 'AddTransaction',
         params: action.params,
       });
@@ -84,7 +91,7 @@ export const QuickActions: React.FC = () => {
             onPress={() => handleActionPress(action)}
             activeOpacity={0.8}
           >
-            <Card style={[styles.actionCard, { borderLeftColor: action.color }]}>
+            <Card style={StyleSheet.flatten([styles.actionCard, { borderLeftColor: action.color }])}>
               <Text style={styles.icon}>{action.icon}</Text>
               <Text style={styles.actionTitle}>{action.title}</Text>
               <Text style={styles.actionDescription}>{action.description}</Text>

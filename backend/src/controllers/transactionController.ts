@@ -1,12 +1,12 @@
-import type { Response } from "express";
 import { PrismaClient } from "@prisma/client";
-import { asyncHandler } from "@/middleware/errorHandler";
+import type { Response } from "express";
 import type { AuthRequest } from "@/middleware/auth";
+import { asyncHandler } from "@/middleware/errorHandler";
 import {
-	buildTransactionWhereClause,
 	buildSummaryWhereClause,
-	TransactionQueryParamsSchema,
+	buildTransactionWhereClause,
 	SummaryQueryParamsSchema,
+	TransactionQueryParamsSchema,
 } from "@/types/prisma.types";
 
 const prisma = new PrismaClient();
@@ -16,7 +16,10 @@ const prisma = new PrismaClient();
 // @access  Private
 export const getTransactions = asyncHandler(
 	async (req: AuthRequest, res: Response) => {
-		const userId = req.user!.id;
+		const userId = req.user?.id;
+		if (!userId) {
+			return res.status(401).json({ error: "User not authenticated" });
+		}
 
 		// Validate and parse query parameters
 		const queryParams = TransactionQueryParamsSchema.parse(req.query);
@@ -29,9 +32,15 @@ export const getTransactions = asyncHandler(
 			orderBy: { date: "desc" },
 		});
 
+		// Convert Decimal amounts to numbers for JSON serialization
+		const formattedTransactions = transactions.map(transaction => ({
+			...transaction,
+			amount: Number(transaction.amount),
+		}));
+
 		res.json({
 			success: true,
-			data: transactions,
+			data: formattedTransactions,
 		});
 	},
 );
@@ -42,7 +51,7 @@ export const getTransactions = asyncHandler(
 export const getTransaction = asyncHandler(
 	async (req: AuthRequest, res: Response) => {
 		const { id } = req.params;
-		const userId = req.user!.id;
+		const userId = req.user?.id;
 
 		const transaction = await prisma.transaction.findFirst({
 			where: { id, userId },
@@ -55,9 +64,15 @@ export const getTransaction = asyncHandler(
 			});
 		}
 
+		// Convert Decimal amount to number for JSON serialization
+		const formattedTransaction = {
+			...transaction,
+			amount: Number(transaction.amount),
+		};
+
 		res.json({
 			success: true,
-			data: transaction,
+			data: formattedTransaction,
 		});
 	},
 );
@@ -67,7 +82,7 @@ export const getTransaction = asyncHandler(
 // @access  Private
 export const createTransaction = asyncHandler(
 	async (req: AuthRequest, res: Response) => {
-		const userId = req.user!.id;
+		const userId = req.user?.id;
 		const transactionData = req.body;
 
 		const transaction = await prisma.transaction.create({
@@ -79,9 +94,15 @@ export const createTransaction = asyncHandler(
 			},
 		});
 
+		// Convert Decimal amount to number for JSON serialization
+		const formattedTransaction = {
+			...transaction,
+			amount: Number(transaction.amount),
+		};
+
 		res.status(201).json({
 			success: true,
-			data: transaction,
+			data: formattedTransaction,
 		});
 	},
 );
@@ -92,7 +113,7 @@ export const createTransaction = asyncHandler(
 export const updateTransaction = asyncHandler(
 	async (req: AuthRequest, res: Response) => {
 		const { id } = req.params;
-		const userId = req.user!.id;
+		const userId = req.user?.id;
 		const updateData = req.body;
 
 		// Check if transaction exists and belongs to user
@@ -116,9 +137,15 @@ export const updateTransaction = asyncHandler(
 			},
 		});
 
+		// Convert Decimal amount to number for JSON serialization
+		const formattedTransaction = {
+			...transaction,
+			amount: Number(transaction.amount),
+		};
+
 		res.json({
 			success: true,
-			data: transaction,
+			data: formattedTransaction,
 		});
 	},
 );
@@ -129,7 +156,7 @@ export const updateTransaction = asyncHandler(
 export const deleteTransaction = asyncHandler(
 	async (req: AuthRequest, res: Response) => {
 		const { id } = req.params;
-		const userId = req.user!.id;
+		const userId = req.user?.id;
 
 		// Check if transaction exists and belongs to user
 		const existingTransaction = await prisma.transaction.findFirst({
@@ -159,7 +186,10 @@ export const deleteTransaction = asyncHandler(
 // @access  Private
 export const getTransactionSummary = asyncHandler(
 	async (req: AuthRequest, res: Response) => {
-		const userId = req.user!.id;
+		const userId = req.user?.id;
+		if (!userId) {
+			return res.status(401).json({ error: "User not authenticated" });
+		}
 
 		// Validate and parse query parameters
 		const queryParams = SummaryQueryParamsSchema.parse(req.query);

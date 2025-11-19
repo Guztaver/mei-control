@@ -15,13 +15,14 @@ export type MainTabParamList = {
   Transactions: undefined;
   Invoices: undefined;
   Insights: undefined;
-  Settings: undefined;
+  AI: undefined;
+  Profile: undefined;
   Reports: undefined;
   Pix: undefined;
 };
 
 export type PixStackParamList = {
-  Pix: undefined;
+  PixHome: undefined;
   SendPix: undefined;
   GenerateQR: undefined;
   PixKeys: undefined;
@@ -39,4 +40,13 @@ export type InvoiceStackParamList = {
   AddInvoice: undefined;
   InvoiceDetail: { invoiceId: string };
   TaxCalculator: undefined;
+  NFETemplates: undefined;
+};
+
+export type AIStackParamList = {
+  AIAnalytics: undefined;
+};
+
+export type BankStackParamList = {
+  BankIntegration: undefined;
 };

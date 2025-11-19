@@ -142,3 +142,116 @@ export const formatCNPJ = (cnpj: string): string => {
   
   return `${cleaned.slice(0, 2)}.${cleaned.slice(2, 5)}.${cleaned.slice(5, 8)}/${cleaned.slice(8, 12)}-${cleaned.slice(12, 14)}`;
 };
+
+// Invoice-specific validations
+export const validateInvoiceNumber = (number: string): boolean => {
+  // Invoice number should be between 1 and 999999999
+  const num = parseInt(number);
+  return !isNaN(num) && num > 0 && num <= 999999999;
+};
+
+export const validateInvoiceAmount = (amount: string): { isValid: boolean; message?: string } => {
+  const num = parseFloat(amount.replace(',', '.'));
+  
+  if (isNaN(num)) {
+    return { isValid: false, message: 'Valor inválido' };
+  }
+  
+  if (num <= 0) {
+    return { isValid: false, message: 'Valor deve ser maior que zero' };
+  }
+  
+  if (num > 999999.99) {
+    return { isValid: false, message: 'Valor não pode exceder R$ 999.999,99' };
+  }
+  
+  return { isValid: true };
+};
+
+export const validateInvoiceClient = (name: string, cnpj: string): { isValid: boolean; message?: string } => {
+  if (!validateRequired(name)) {
+    return { isValid: false, message: 'Nome do cliente é obrigatório' };
+  }
+  
+  if (!validateName(name)) {
+    return { isValid: false, message: 'Nome do cliente deve ter entre 3 e 100 caracteres' };
+  }
+  
+  if (!validateRequired(cnpj)) {
+    return { isValid: false, message: 'CNPJ do cliente é obrigatório' };
+  }
+  
+  if (!validateCNPJ(cnpj)) {
+    return { isValid: false, message: 'CNPJ inválido' };
+  }
+  
+  return { isValid: true };
+};
+
+export const validateInvoiceDates = (issueDate: string, dueDate?: string): { isValid: boolean; message?: string } => {
+  if (!validateRequired(issueDate)) {
+    return { isValid: false, message: 'Data de emissão é obrigatória' };
+  }
+  
+  if (!validateDate(issueDate)) {
+    return { isValid: false, message: 'Data de emissão inválida' };
+  }
+  
+  if (dueDate && validateRequired(dueDate)) {
+    if (!validateDate(dueDate)) {
+      return { isValid: false, message: 'Data de vencimento inválida' };
+    }
+    
+    const issue = new Date(issueDate);
+    const due = new Date(dueDate);
+    
+    if (due < issue) {
+      return { isValid: false, message: 'Data de vencimento não pode ser anterior à data de emissão' };
+    }
+  }
+  
+  return { isValid: true };
+};
+
+export const validateInvoiceForNFE = (invoice: {
+  clientName?: string;
+  clientCnpj?: string;
+  amount: number;
+  description?: string;
+}): { isValid: boolean; message?: string } => {
+  // NF-e requires client information
+  if (!validateRequired(invoice.clientName || '')) {
+    return { isValid: false, message: 'Nome do cliente é obrigatório para emissão de NF-e' };
+  }
+  
+  if (!validateRequired(invoice.clientCnpj || '')) {
+    return { isValid: false, message: 'CNPJ do cliente é obrigatório para emissão de NF-e' };
+  }
+  
+  if (!validateCNPJ(invoice.clientCnpj || '')) {
+    return { isValid: false, message: 'CNPJ do cliente inválido para emissão de NF-e' };
+  }
+  
+  if (invoice.amount <= 0) {
+    return { isValid: false, message: 'Valor da nota fiscal deve ser maior que zero' };
+  }
+  
+  // MEI limit: cannot issue NF-e for amounts above R$ 10.000 per month (simplified rule)
+  // In a real implementation, this would check monthly accumulated
+  if (invoice.amount > 10000) {
+    return { 
+      isValid: false, 
+      message: 'MEI não pode emitir NF-e com valor acima de R$ 10.000,00' 
+    };
+  }
+  
+  return { isValid: true };
+};
+
+export const generateInvoiceNumber = (userId: string): string => {
+  // In a real implementation, this would query the database for the last number
+  // For now, generate a sequential number based on timestamp
+  const timestamp = Date.now();
+  const random = Math.floor(Math.random() * 1000).toString().padStart(3, '0');
+  return `${timestamp}${random}`;
+};

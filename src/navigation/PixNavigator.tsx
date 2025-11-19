@@ -23,7 +23,7 @@ export const PixNavigator: React.FC = () => {
       }}
     >
       <Stack.Screen 
-        name="Pix" 
+        name="PixHome" 
         component={PixScreen}
         options={{ 
           title: 'PIX',

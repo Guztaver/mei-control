@@ -1,20 +1,17 @@
-import { createApi, fetchBaseQuery } from '@reduxjs/toolkit/query/react';
+import { createApi } from '@reduxjs/toolkit/query/react';
 import { RootState } from '../index';
-import { API_BASE_URL } from '@/utils/constants';
+
+// Fake base query that doesn't make HTTP requests
+const fakeBaseQuery = () => {
+  return async (args: any, api: any, extraOptions: any) => {
+    // This base query will never be called since we use queryFn in all endpoints
+    return { data: null };
+  };
+};
 
 export const apiSlice = createApi({
   reducerPath: 'api',
-  baseQuery: fetchBaseQuery({
-    baseUrl: API_BASE_URL,
-    prepareHeaders: (headers, { getState }) => {
-      const token = (getState() as RootState).auth.token;
-      if (token) {
-        headers.set('authorization', `Bearer ${token}`);
-      }
-      headers.set('content-type', 'application/json');
-      return headers;
-    },
-  }),
+  baseQuery: fakeBaseQuery(),
   tagTypes: ['User', 'Transaction', 'Invoice', 'TaxCalculation', 'Insight'],
   endpoints: () => ({}),
 });

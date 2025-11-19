@@ -1,14 +1,15 @@
 import React from 'react';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
-import Icon from 'react-native-vector-icons/MaterialIcons';
+import { MaterialIcons } from '@expo/vector-icons';
 import { COLORS } from '@/utils/constants';
 import { DashboardScreen } from '@/screens/dashboard/DashboardScreen';
 import { TransactionNavigator } from './TransactionNavigator';
 import { InvoiceNavigator } from './InvoiceNavigator';
 import { PixNavigator } from './PixNavigator';
 import { InsightsScreen } from '@/screens/insights/InsightsScreen';
-import { SettingsScreen } from '@/screens/settings/SettingsScreen';
+import { AINavigator } from './AINavigator';
+import { ProfileScreen } from '@/screens/profile/ProfileScreen';
 import { ReportsScreen } from '@/screens/reports/ReportsScreen';
 
 import type { MainTabParamList } from './types';
@@ -38,14 +39,17 @@ export const MainNavigator: React.FC = () => {
             case 'Insights':
               iconName = 'lightbulb-outline';
               break;
-            case 'Settings':
-              iconName = 'settings';
+            case 'AI':
+              iconName = 'psychology';
+              break;
+            case 'Profile':
+              iconName = 'person';
               break;
             default:
               iconName = 'help';
           }
 
-          return <Icon name={iconName} size={size} color={color} />;
+          return <MaterialIcons name={iconName as any} size={size} color={color} />;
         },
         tabBarActiveTintColor: COLORS.primary,
         tabBarInactiveTintColor: COLORS.textSecondary,
@@ -106,11 +110,19 @@ export const MainNavigator: React.FC = () => {
         }}
       />
       <Tab.Screen 
-        name="Settings" 
-        component={SettingsScreen}
+        name="AI" 
+        component={AINavigator}
         options={{ 
-          title: 'Configurações',
-          headerShown: true,
+          title: 'Análises IA',
+          headerShown: false,
+        }}
+      />
+      <Tab.Screen 
+        name="Profile" 
+        component={ProfileScreen}
+        options={{ 
+          title: 'Perfil',
+          headerShown: false,
         }}
       />
     </Tab.Navigator>

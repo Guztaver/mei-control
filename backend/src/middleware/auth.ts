@@ -1,6 +1,7 @@
-import type { Request, Response, NextFunction } from "express";
-import jwt from "jsonwebtoken";
 import { PrismaClient } from "@prisma/client";
+import type { NextFunction, Request, Response } from "express";
+import jwt from "jsonwebtoken";
+import type { JwtPayload } from "@/types/prisma.types";
 
 const prisma = new PrismaClient();
 
@@ -19,12 +20,9 @@ export const authenticate = async (
 	next: NextFunction,
 ) => {
 	try {
-		let token;
+		let token: string | undefined;
 
-		if (
-			req.headers.authorization &&
-			req.headers.authorization.startsWith("Bearer")
-		) {
+		if (req.headers.authorization?.startsWith("Bearer")) {
 			token = req.headers.authorization.split(" ")[1];
 		}
 
@@ -36,7 +34,10 @@ export const authenticate = async (
 		}
 
 		try {
-			const decoded = jwt.verify(token, process.env.JWT_SECRET!) as any;
+			const decoded = jwt.verify(
+				token,
+				process.env.JWT_SECRET || "",
+			) as JwtPayload;
 
 			const user = await prisma.user.findUnique({
 				where: { id: decoded.id },
@@ -57,7 +58,7 @@ export const authenticate = async (
 
 			req.user = user;
 			next();
-		} catch (jwtError) {
+		} catch (_jwtError) {
 			return res.status(401).json({
 				success: false,
 				error: "Invalid token.",

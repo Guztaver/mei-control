@@ -24,7 +24,7 @@ export const LazyLoad: React.FC<Props> = ({
   const [isVisible, setIsVisible] = useState(!enabled);
   const [isLoading, setIsLoading] = useState(false);
   const containerRef = useRef<View>(null);
-  const timeoutRef = useRef<NodeJS.Timeout>();
+  const timeoutRef = useRef<any>(null);
 
   useEffect(() => {
     if (!enabled || isVisible) return;

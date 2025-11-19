@@ -1,5 +1,5 @@
 import React from 'react';
-import { fireEvent, render } from '@/test/utils';
+import { View, fireEvent, render } from '@/test/utils';
 import { Button } from '../Button';
 
 describe('Button Component', () => {
@@ -14,7 +14,7 @@ describe('Button Component', () => {
       <Button title="Test Button" onPress={mockOnPress} />
     );
 
-    expectTextToExist(getByText, 'Test Button');
+    expect(getByText('Test Button')).toBeTruthy();
   });
 
   it('calls onPress when pressed', () => {
@@ -44,7 +44,7 @@ describe('Button Component', () => {
       <Button title="Test Button" onPress={mockOnPress} loading />
     );
 
-    expectComponentToExist(getByTestId, 'loading-spinner');
+    expect(getByTestId('activity-indicator')).toBeTruthy();
   });
 
   it('renders with variant outline', () => {
@@ -52,7 +52,7 @@ describe('Button Component', () => {
       <Button title="Test Button" onPress={mockOnPress} variant="outline" />
     );
 
-    expectTextToExist(getByText, 'Test Button');
+    expect(getByText('Test Button')).toBeTruthy();
   });
 
   it('renders with icon', () => {
@@ -60,11 +60,11 @@ describe('Button Component', () => {
       <Button 
         title="Test Button" 
         onPress={mockOnPress}
-        icon={<div testID="test-icon" />}
+        icon={<View testID="test-icon" />}
       />
     );
 
-    expectComponentToExist(getByTestId, 'test-icon');
+    expect(getByTestId('test-icon')).toBeTruthy();
   });
 
   it('applies custom styles', () => {

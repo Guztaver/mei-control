@@ -10,14 +10,14 @@ import {
 } from 'react-native';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { PixStackParamList } from '@/navigation/types';
-import Icon from 'react-native-vector-icons/MaterialIcons';
+import { MaterialIcons } from '@expo/vector-icons';
 
 import { Card } from '@/components/common/Card';
 import { Input } from '@/components/common/Input';
 import { Button } from '@/components/common/Button';
 import { LoadingSpinner } from '@/components/common/LoadingSpinner';
 
-import { useGeneratePixQRCodeMutation, useGetPixKeysQuery } from '@/store/api/pixApi';
+import { useCreatePixQRCodeMutation, useGetPixKeysQuery } from '@/store/api/pixApi';
 import { PixQRCode } from '@/types/pix';
 
 import { COLORS, SPACING } from '@/utils/constants';
@@ -38,7 +38,7 @@ export const GenerateQRScreen: React.FC<Props> = ({ navigation }) => {
 
   const [generatedQR, setGeneratedQR] = useState<PixQRCode | null>(null);
 
-  const [generateQR, { isLoading: isGenerating }] = useGeneratePixQRCodeMutation();
+  const [generateQR, { isLoading: isGenerating }] = useCreatePixQRCodeMutation();
   const { data: pixKeys } = useGetPixKeysQuery();
 
   const handleInputChange = (field: string, value: string) => {
@@ -82,7 +82,7 @@ export const GenerateQRScreen: React.FC<Props> = ({ navigation }) => {
         pixKeyId: formData.pixKeyId,
         merchantName: formData.merchantName,
         merchantCity: formData.merchantCity,
-        expiresAt: formData.expiresAt || undefined,
+        expiresHours: formData.expiresAt ? Math.ceil((new Date(formData.expiresAt).getTime() - new Date().getTime()) / (1000 * 60 * 60)) : undefined,
       }).unwrap();
 
       setGeneratedQR(qrCode);
@@ -96,7 +96,7 @@ export const GenerateQRScreen: React.FC<Props> = ({ navigation }) => {
 
     try {
       await Share.share({
-        message: `Pague via PIX: ${formatCurrency(generatedQR.amount)}\n${generatedQR.description || ''}\n\nUse o QR Code ou a chave PIX: ${generatedQR.pixKey.value}`,
+        message: `Pague via PIX: ${formatCurrency(generatedQR.amount)}\n${generatedQR.description || ''}\n\nUse o QR Code ou a chave PIX: ${generatedQR.pixKey?.value || ''}`,
         title: 'Pagamento PIX',
       });
     } catch (error) {
@@ -142,7 +142,7 @@ export const GenerateQRScreen: React.FC<Props> = ({ navigation }) => {
 
         <Card style={styles.qrCard}>
           <View style={styles.qrPlaceholder}>
-            <Icon name="qr-code-2" size={120} color={COLORS.primary} />
+            <MaterialIcons name="qr-code-2" size={120} color={COLORS.primary} />
             <Text style={styles.qrAmount}>{formatCurrency(generatedQR.amount)}</Text>
             {generatedQR.description && (
               <Text style={styles.qrDescription}>{generatedQR.description}</Text>
@@ -152,7 +152,7 @@ export const GenerateQRScreen: React.FC<Props> = ({ navigation }) => {
           <View style={styles.qrInfo}>
             <View style={styles.infoRow}>
               <Text style={styles.infoLabel}>Chave PIX:</Text>
-              <Text style={styles.infoValue}>{generatedQR.pixKey.value}</Text>
+              <Text style={styles.infoValue}>{generatedQR.pixKey?.value || ''}</Text>
             </View>
             <View style={styles.infoRow}>
               <Text style={styles.infoLabel}>Beneficiário:</Text>
@@ -174,13 +174,13 @@ export const GenerateQRScreen: React.FC<Props> = ({ navigation }) => {
             <Button
               title="Compartilhar"
               onPress={handleShareQR}
-              icon={<Icon name="share" size={20} color={COLORS.background} />}
+              icon={<MaterialIcons name="share" size={20} color={COLORS.background} />}
               style={styles.actionButton}
             />
             <Button
               title="Copiar Dados"
               onPress={handleCopyQRData}
-              icon={<Icon name="content-copy" size={20} color={COLORS.background} />}
+              icon={<MaterialIcons name="content-copy" size={20} color={COLORS.background} />}
               variant="outline"
               style={styles.actionButton}
             />
@@ -239,7 +239,7 @@ export const GenerateQRScreen: React.FC<Props> = ({ navigation }) => {
                 <Text style={styles.keyValue}>{key.value}</Text>
               </View>
               {formData.pixKeyId === key.id && (
-                <Icon name="check-circle" size={24} color={COLORS.primary} />
+                <MaterialIcons name="check-circle" size={24} color={COLORS.primary} />
               )}
               {key.isDefault && (
                 <View style={styles.defaultBadge}>
@@ -250,7 +250,7 @@ export const GenerateQRScreen: React.FC<Props> = ({ navigation }) => {
           ))
         ) : (
           <View style={styles.noKeysContainer}>
-            <Icon name="vpn-key" size={48} color={COLORS.textSecondary} />
+            <MaterialIcons name="vpn-key" size={48} color={COLORS.textSecondary} />
             <Text style={styles.noKeysText}>Nenhuma chave PIX cadastrada</Text>
             <Button
               title="Cadastrar Chave"
@@ -309,7 +309,7 @@ export const GenerateQRScreen: React.FC<Props> = ({ navigation }) => {
         <Button
           title="Gerar QR Code"
           onPress={handleGenerateQR}
-          icon={<Icon name="qr-code-2" size={20} color={COLORS.background} />}
+          icon={<MaterialIcons name="qr-code-2" size={20} color={COLORS.background} />}
           style={styles.generateButton}
         />
       </View>

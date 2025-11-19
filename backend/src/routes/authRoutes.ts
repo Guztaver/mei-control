@@ -2,13 +2,13 @@ import { Router } from "express";
 import { authController } from "@/controllers/authController";
 import { validateRequest } from "@/middleware/validation";
 import {
+	forgotPasswordSchema,
 	loginSchema,
 	registerSchema,
-	forgotPasswordSchema,
 	resetPasswordSchema,
 } from "@/utils/validation";
 
-const router = Router();
+const router: ReturnType<typeof Router> = Router();
 
 // @route   POST /api/auth/register
 // @desc    Register a new user

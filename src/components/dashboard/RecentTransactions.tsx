@@ -9,12 +9,12 @@ import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { TransactionStackParamList } from '@/navigation/types';
 
 interface RecentTransactionsProps {
-  transactions: Transaction[];
+  transactions?: Transaction[];
   onSeeAll?: () => void;
 }
 
 export const RecentTransactions: React.FC<RecentTransactionsProps> = ({
-  transactions,
+  transactions = [],
   onSeeAll,
 }) => {
   const navigation = useNavigation<NativeStackNavigationProp<TransactionStackParamList>>();
@@ -61,7 +61,7 @@ export const RecentTransactions: React.FC<RecentTransactionsProps> = ({
         )}
       </View>
       
-      {transactions.length === 0 ? (
+      {(!transactions || transactions.length === 0) ? (
         <View style={styles.emptyContainer}>
           <Text style={styles.emptyText}>Nenhuma transação ainda</Text>
           <Text style={styles.emptySubtext}>

@@ -1,13 +1,13 @@
-import type { Request, Response, NextFunction } from 'express';
-import type { MongooseValidationError } from '@/types/prisma.types';
+import type { NextFunction, Request, Response } from "express";
+import type { MongooseValidationError } from "@/types/prisma.types";
 
 export interface AppError extends Error {
-  statusCode?: number;
-  isOperational?: boolean;
+	statusCode?: number;
+	isOperational?: boolean;
 }
 
 interface MongoError extends Error {
-  code?: number;
+	code?: number;
 }
 
 export const errorHandler = (

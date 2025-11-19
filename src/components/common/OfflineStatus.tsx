@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { View, Text, StyleSheet, Animated, TouchableOpacity } from 'react-native';
-import Icon from 'react-native-vector-icons/MaterialIcons';
+import { MaterialIcons } from '@expo/vector-icons';
 import OfflineApiService from '@/services/offlineApiService';
 import { COLORS, getSpacing, isTablet } from '@/utils/responsive';
 
@@ -124,10 +124,10 @@ export const OfflineStatus: React.FC<Props> = ({
         disabled={!showDetailedStatus}
       >
         <View style={styles.statusContent}>
-          <Icon 
-            name={getStatusIcon()} 
-            size={isTablet() ? 20 : 16} 
-            color={getStatusColor()} 
+          <MaterialIcons
+            name={getStatusIcon()}
+            size={isTablet() ? 20 : 16}
+            color={getStatusColor()}
           />
           <Text style={[styles.statusText, { color: getStatusColor() }]}>
             {getStatusText()}
@@ -138,10 +138,10 @@ export const OfflineStatus: React.FC<Props> = ({
           )}
           
           {showDetailedStatus && (
-            <Icon 
-              name={showDetails ? 'expand-less' : 'expand-more'} 
-              size={16} 
-              color={COLORS.textSecondary} 
+            <MaterialIcons
+              name={showDetails ? 'expand-less' : 'expand-more'}
+              size={16}
+              color={COLORS.textSecondary}
             />
           )}
         </View>
@@ -151,7 +151,7 @@ export const OfflineStatus: React.FC<Props> = ({
             style={styles.syncButton}
             onPress={handleManualSync}
           >
-            <Icon name="sync" size={16} color={COLORS.primary} />
+            <MaterialIcons name="sync" size={16} color={COLORS.primary} />
             <Text style={styles.syncButtonText}>Sincronizar</Text>
           </TouchableOpacity>
         )}

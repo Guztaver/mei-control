@@ -301,7 +301,7 @@ class PerformanceService {
   }
 
   // Get memory usage (simplified implementation)
-  private async getMemoryUsage(): Promise<number> {
+  public async getMemoryUsage(): Promise<number> {
     // In React Native, you might use a library like 'react-native-performance'
     // For now, return a simulated value
     return 50 * 1024 * 1024; // 50MB
@@ -365,3 +365,4 @@ class PerformanceService {
 }
 
 export default PerformanceService;
+export { PerformanceService };

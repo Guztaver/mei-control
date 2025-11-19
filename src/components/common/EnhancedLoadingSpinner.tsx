@@ -1,6 +1,6 @@
 import React from 'react';
 import { View, Text, StyleSheet, ActivityIndicator } from 'react-native';
-import Icon from 'react-native-vector-icons/MaterialIcons';
+import { MaterialIcons } from '@expo/vector-icons';
 
 import { COLORS, getSpacing, isTablet } from '@/utils/responsive';
 
@@ -85,7 +85,7 @@ export const EnhancedLoadingSpinner: React.FC<Props> = ({
           />
         ) : (
           <View style={styles.iconContainer}>
-            <Icon
+            <MaterialIcons
               name={getLoadingIcon()}
               size={iconSize}
               color={COLORS.primary}

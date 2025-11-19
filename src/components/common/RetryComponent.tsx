@@ -1,6 +1,6 @@
 import React from 'react';
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
-import Icon from 'react-native-vector-icons/MaterialIcons';
+import { MaterialIcons } from '@expo/vector-icons';
 
 import { Button } from './Button';
 import { Card } from './Card';
@@ -89,10 +89,10 @@ export const RetryComponent: React.FC<Props> = ({
   return (
     <Card style={styles.container}>
       <View style={styles.content}>
-        <Icon 
-          name={displayIcon} 
-          size={isTablet() ? 64 : 48} 
-          color={iconColor} 
+        <MaterialIcons
+          name={displayIcon}
+          size={isTablet() ? 64 : 48}
+          color={iconColor}
           style={styles.icon}
         />
         
@@ -105,7 +105,7 @@ export const RetryComponent: React.FC<Props> = ({
             <Button
               title={retryText}
               onPress={onRetry}
-              icon={<Icon name="refresh" size={20} color={COLORS.background} />}
+              icon={<MaterialIcons name="refresh" size={20} color={COLORS.background} />}
               style={styles.retryButton}
             />
           )}

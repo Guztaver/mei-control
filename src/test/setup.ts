@@ -1,5 +1,30 @@
 import 'react-native-gesture-handler/jestSetup';
 
+// Global type declarations
+declare global {
+  namespace NodeJS {
+    interface Global {
+      performance: {
+        now: () => number;
+        mark: jest.Mock;
+        measure: jest.Mock;
+        getEntriesByName: jest.Mock;
+        getEntriesByType: jest.Mock;
+        clearMarks: jest.Mock;
+        clearMeasures: jest.Mock;
+      };
+      fetch: jest.Mock;
+      console: {
+        warn: jest.Mock;
+        error: jest.Mock;
+      };
+      flushPromises: () => Promise<void>;
+    }
+  }
+
+  var global: any & NodeJS.Global;
+}
+
 // Mock react-native-reanimated
 jest.mock('react-native-reanimated', () => {
   const Reanimated = require('react-native-reanimated/mock');
@@ -15,8 +40,10 @@ jest.mock('@react-native-async-storage/async-storage', () =>
   require('@react-native-async-storage/async-storage/jest/async-storage-mock')
 );
 
-// Mock react-native-vector-icons
-jest.mock('react-native-vector-icons/MaterialIcons', () => 'Icon');
+// Mock @expo/vector-icons
+jest.mock('@expo/vector-icons', () => ({
+  MaterialIcons: 'Icon',
+}));
 
 // Mock react-navigation
 jest.mock('@react-navigation/native', () => ({
@@ -155,18 +182,16 @@ jest.mock('react-native/Libraries/Linking/Linking', () => ({
   getInitialURL: jest.fn(() => Promise.resolve(null)),
 }));
 
-// Mock NetInfo
-jest.mock('@react-native-netinfo/netinfo', () => ({
-  fetch: jest.fn(() =>
+// Mock expo-network
+jest.mock('expo-network', () => ({
+  getNetworkStateAsync: jest.fn(() =>
     Promise.resolve({
-      isConnected: { isInternetReachable: true },
+      isConnected: true,
       isInternetReachable: true,
       type: 'wifi',
-      details: {
-        isConnectionExpensive: false,
-      },
     })
   ),
+  getIpAddressAsync: jest.fn(() => Promise.resolve('192.168.1.100')),
 }));
 
 // Mock constants

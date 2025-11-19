@@ -87,7 +87,7 @@ export const AddTransactionScreen: React.FC<Props> = ({ route, navigation }) => 
     try {
       await createTransaction({
         ...formData,
-        amount: parseFloat(formData.amount.replace(',', '.')),
+        amount: formData.amount.replace(',', '.'),
       }).unwrap();
 
       Alert.alert(
@@ -111,26 +111,27 @@ export const AddTransactionScreen: React.FC<Props> = ({ route, navigation }) => 
         showsHorizontalScrollIndicator={false}
         contentContainerStyle={styles.categoryContainer}
       >
-        {categories.map((category) => (
-          <TouchableOpacity
-            key={category}
-            style={[
-              styles.categoryChip,
-              formData.category === category && styles.categoryChipSelected,
-            ]}
-            onPress={() => {
-              updateFormData('category', category);
-              setShowCategoryPicker(false);
-            }}
-          >
-            <Text style={[
-              styles.categoryText,
-              formData.category === category && styles.categoryTextSelected,
-            ]}>
-              {category}
-            </Text>
-          </TouchableOpacity>
-        ))}
+         {categories.map((category) => (
+           <TouchableOpacity
+             key={category}
+             style={[
+               styles.categoryChip,
+               formData.category === category && styles.categoryChipSelected,
+             ]}
+             onPress={() => {
+               updateFormData('category', category);
+               setShowCategoryPicker(false);
+             }}
+             activeOpacity={0.7}
+           >
+             <Text style={[
+               styles.categoryText,
+               formData.category === category && styles.categoryTextSelected,
+             ]}>
+               {category}
+             </Text>
+           </TouchableOpacity>
+         ))}
       </ScrollView>
     </Card>
   );
@@ -143,26 +144,27 @@ export const AddTransactionScreen: React.FC<Props> = ({ route, navigation }) => 
         showsHorizontalScrollIndicator={false}
         contentContainerStyle={styles.categoryContainer}
       >
-        {PAYMENT_METHODS.map((method) => (
-          <TouchableOpacity
-            key={method}
-            style={[
-              styles.categoryChip,
-              formData.paymentMethod === method && styles.categoryChipSelected,
-            ]}
-            onPress={() => {
-              updateFormData('paymentMethod', method);
-              setShowPaymentMethodPicker(false);
-            }}
-          >
-            <Text style={[
-              styles.categoryText,
-              formData.paymentMethod === method && styles.categoryTextSelected,
-            ]}>
-              {method}
-            </Text>
-          </TouchableOpacity>
-        ))}
+         {PAYMENT_METHODS.map((method) => (
+           <TouchableOpacity
+             key={method}
+             style={[
+               styles.categoryChip,
+               formData.paymentMethod === method && styles.categoryChipSelected,
+             ]}
+             onPress={() => {
+               updateFormData('paymentMethod', method);
+               setShowPaymentMethodPicker(false);
+             }}
+             activeOpacity={0.7}
+           >
+             <Text style={[
+               styles.categoryText,
+               formData.paymentMethod === method && styles.categoryTextSelected,
+             ]}>
+               {method}
+             </Text>
+           </TouchableOpacity>
+         ))}
       </ScrollView>
     </Card>
   );
@@ -175,7 +177,7 @@ export const AddTransactionScreen: React.FC<Props> = ({ route, navigation }) => 
         </Text>
 
         {/* Type Toggle */}
-        <Card style={styles.typeToggle}>
+        <View style={styles.typeToggle}>
           <View style={styles.typeContainer}>
             <TouchableOpacity
               style={[
@@ -184,6 +186,7 @@ export const AddTransactionScreen: React.FC<Props> = ({ route, navigation }) => 
                 { backgroundColor: formData.type === 'income' ? '#4CAF50' : 'transparent' },
               ]}
               onPress={() => updateFormData('type', 'income')}
+              activeOpacity={0.8}
             >
               <Text style={[
                 styles.typeText,
@@ -199,6 +202,7 @@ export const AddTransactionScreen: React.FC<Props> = ({ route, navigation }) => 
                 { backgroundColor: formData.type === 'expense' ? '#F44336' : 'transparent' },
               ]}
               onPress={() => updateFormData('type', 'expense')}
+              activeOpacity={0.8}
             >
               <Text style={[
                 styles.typeText,
@@ -208,7 +212,7 @@ export const AddTransactionScreen: React.FC<Props> = ({ route, navigation }) => 
               </Text>
             </TouchableOpacity>
           </View>
-        </Card>
+        </View>
 
         <Input
           label="Valor"
@@ -219,16 +223,27 @@ export const AddTransactionScreen: React.FC<Props> = ({ route, navigation }) => 
           error={errors.amount}
         />
 
-        <TouchableOpacity onPress={() => setShowCategoryPicker(!showCategoryPicker)}>
-          <Input
-            label="Categoria"
-            value={formData.category}
-            onChangeText={() => {}}
-            placeholder="Selecione uma categoria"
-            editable={false}
-            error={errors.category}
-          />
-        </TouchableOpacity>
+        <View style={styles.inputContainer}>
+          <Text style={styles.inputLabel}>Categoria</Text>
+          <TouchableOpacity 
+            onPress={() => setShowCategoryPicker(!showCategoryPicker)}
+            style={[
+              styles.selectInput,
+              errors.category && styles.selectInputError
+            ]}
+            activeOpacity={0.7}
+          >
+            <Text style={[
+              styles.selectInputText,
+              !formData.category && styles.selectInputPlaceholder
+            ]}>
+              {formData.category || 'Selecione uma categoria'}
+            </Text>
+          </TouchableOpacity>
+          {errors.category && (
+            <Text style={styles.errorText}>{errors.category}</Text>
+          )}
+        </View>
 
         {showCategoryPicker && <CategoryPicker />}
 
@@ -241,33 +256,60 @@ export const AddTransactionScreen: React.FC<Props> = ({ route, navigation }) => 
           numberOfLines={3}
         />
 
-        <Input
-          label="Data"
-          value={formatDate(formData.date, 'display')}
-          onChangeText={() => {}}
-          placeholder="Selecione a data"
-          editable={false}
-          error={errors.date}
-        />
+        <View style={styles.inputContainer}>
+          <Text style={styles.inputLabel}>Data</Text>
+          <TouchableOpacity 
+            onPress={() => {
+              // For now, just use current date
+              // TODO: Add date picker
+              updateFormData('date', formatDate(new Date(), 'api'));
+            }}
+            style={[
+              styles.selectInput,
+              errors.date && styles.selectInputError
+            ]}
+            activeOpacity={0.7}
+          >
+            <Text style={styles.selectInputText}>
+              {formatDate(formData.date, 'display')}
+            </Text>
+          </TouchableOpacity>
+          {errors.date && (
+            <Text style={styles.errorText}>{errors.date}</Text>
+          )}
+        </View>
 
-        <TouchableOpacity onPress={() => setShowPaymentMethodPicker(!showPaymentMethodPicker)}>
-          <Input
-            label="Forma de Pagamento"
-            value={formData.paymentMethod}
-            onChangeText={() => {}}
-            placeholder="Selecione a forma de pagamento"
-            editable={false}
-          />
-        </TouchableOpacity>
+        <View style={styles.inputContainer}>
+          <Text style={styles.inputLabel}>Forma de Pagamento</Text>
+          <TouchableOpacity 
+            onPress={() => setShowPaymentMethodPicker(!showPaymentMethodPicker)}
+            style={[
+              styles.selectInput,
+              errors.paymentMethod && styles.selectInputError
+            ]}
+            activeOpacity={0.7}
+          >
+            <Text style={[
+              styles.selectInputText,
+              !formData.paymentMethod && styles.selectInputPlaceholder
+            ]}>
+              {formData.paymentMethod || 'Selecione a forma de pagamento'}
+            </Text>
+          </TouchableOpacity>
+          {errors.paymentMethod && (
+            <Text style={styles.errorText}>{errors.paymentMethod}</Text>
+          )}
+        </View>
 
         {showPaymentMethodPicker && <PaymentMethodPicker />}
 
-        <Button
-          title="Adicionar Transação"
-          onPress={handleSubmit}
-          loading={isLoading}
-          style={styles.submitButton}
-        />
+        <View style={styles.submitButtonContainer}>
+          <Button
+            title="Adicionar Transação"
+            onPress={handleSubmit}
+            loading={isLoading}
+          />
+        </View>
       </View>
     </ScrollView>
   );
@@ -291,6 +333,10 @@ const styles = StyleSheet.create({
   typeToggle: {
     marginBottom: 24,
     padding: 4,
+    backgroundColor: '#FFF',
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: '#E0E0E0',
   },
   typeContainer: {
     flexDirection: 'row',
@@ -334,9 +380,25 @@ const styles = StyleSheet.create({
     borderRadius: 20,
     backgroundColor: '#F0F0F0',
     marginRight: 8,
+    elevation: 2,
+    shadowColor: '#000',
+    shadowOffset: {
+      width: 0,
+      height: 1,
+    },
+    shadowOpacity: 0.1,
+    shadowRadius: 2,
   },
   categoryChipSelected: {
     backgroundColor: '#4CAF50',
+    elevation: 3,
+    shadowColor: '#000',
+    shadowOffset: {
+      width: 0,
+      height: 2,
+    },
+    shadowOpacity: 0.2,
+    shadowRadius: 3,
   },
   categoryText: {
     fontSize: 14,
@@ -349,5 +411,44 @@ const styles = StyleSheet.create({
   submitButton: {
     marginTop: 24,
     marginBottom: 32,
+  },
+  inputContainer: {
+    zIndex: 1,
+  },
+  submitButtonContainer: {
+    marginTop: 24,
+    marginBottom: 32,
+  },
+  inputLabel: {
+    fontSize: 16,
+    fontWeight: '600',
+    color: '#333',
+    marginBottom: 8,
+  },
+  selectInput: {
+    borderWidth: 1,
+    borderColor: '#E0E0E0',
+    borderRadius: 8,
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    fontSize: 16,
+    color: '#333',
+    backgroundColor: '#FFF',
+    minHeight: 44,
+  },
+  selectInputError: {
+    borderColor: '#D32F2F',
+  },
+  selectInputText: {
+    fontSize: 16,
+    color: '#333',
+  },
+  selectInputPlaceholder: {
+    color: '#757575',
+  },
+  errorText: {
+    fontSize: 14,
+    color: '#D32F2F',
+    marginTop: 4,
   },
 });

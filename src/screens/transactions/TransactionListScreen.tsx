@@ -13,7 +13,7 @@ import {
 } from 'react-native';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { TransactionStackParamList } from '@/navigation/types';
-import Icon from 'react-native-vector-icons/MaterialIcons';
+import { MaterialIcons } from '@expo/vector-icons';
 
 import { Button } from '@/components/common/Button';
 import { Card } from '@/components/common/Card';
@@ -204,7 +204,7 @@ export const TransactionListScreen: React.FC<Props> = ({ navigation }) => {
   }, [transactions, searchQuery]);
 
   const getTotalByType = (type: 'income' | 'expense') => {
-    if (!filteredTransactions) return 0;
+    if (!Array.isArray(filteredTransactions) || filteredTransactions.length === 0) return 0;
     return filteredTransactions
       .filter(t => t.type === type)
       .reduce((sum, t) => sum + Number(t.amount), 0);
@@ -464,7 +464,7 @@ export const TransactionListScreen: React.FC<Props> = ({ navigation }) => {
       {/* Search Bar */}
       <View style={styles.searchContainer}>
         <View style={styles.searchInputContainer}>
-          <Icon name="search" size={20} color={COLORS.textSecondary} style={styles.searchIcon} />
+          <MaterialIcons name="search" size={20} color={COLORS.textSecondary} style={styles.searchIcon} />
           <TextInput
             style={styles.searchInput}
             placeholder="Buscar transações..."
@@ -474,7 +474,7 @@ export const TransactionListScreen: React.FC<Props> = ({ navigation }) => {
           />
           {searchQuery.trim() !== '' && (
             <TouchableOpacity onPress={() => setSearchQuery('')}>
-              <Icon name="clear" size={20} color={COLORS.textSecondary} />
+              <MaterialIcons name="clear" size={20} color={COLORS.textSecondary} />
             </TouchableOpacity>
           )}
         </View>
@@ -513,11 +513,11 @@ export const TransactionListScreen: React.FC<Props> = ({ navigation }) => {
             onPress={() => setFilterModalVisible(true)}
             variant="outline"
             style={styles.actionButton}
-            icon={<Icon name="filter-list" size={20} color={COLORS.primary} />}
+            icon={<MaterialIcons name="filter-list" size={20} color={COLORS.primary} />}
           />
           {hasActiveFilters() && (
             <TouchableOpacity style={styles.clearFiltersButton} onPress={clearFilters}>
-              <Icon name="clear" size={16} color={COLORS.error} />
+              <MaterialIcons name="clear" size={16} color={COLORS.error} />
             </TouchableOpacity>
           )}
         </View>

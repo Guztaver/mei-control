@@ -7,7 +7,7 @@ import {
 	updateTransactionSchema,
 } from "@/utils/validation";
 
-const router = Router();
+const router: ReturnType<typeof Router> = Router();
 
 // All transaction routes require authentication
 router.use(authenticate);

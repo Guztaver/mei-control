@@ -1,5 +1,5 @@
 import { useDispatch, useSelector } from 'react-redux';
-import { useCallback } from 'react';
+import { useCallback, useEffect } from 'react';
 import { RootState } from '@/store';
 import { 
   loginStart, 
@@ -10,7 +10,8 @@ import {
   clearError,
   setFirstLaunch
 } from '@/store/slices/authSlice';
-import { useLoginMutation, useLogoutMutation } from '@/store/api/authApi';
+import LocalAuthService from '@/services/localAuthService';
+import LocalDataService from '@/services/localDataService';
 import { LoginCredentials, RegisterData } from '@/types/auth';
 
 export const useAuth = () => {
@@ -19,61 +20,69 @@ export const useAuth = () => {
     (state: RootState) => state.auth
   );
   
-  const [loginMutation] = useLoginMutation();
-  const [logoutMutation] = useLogoutMutation();
+  const authService = LocalAuthService.getInstance();
+  const dataService = LocalDataService.getInstance();
+
+  // Initialize auth state and sample data on mount
+  useEffect(() => {
+    const initializeApp = async () => {
+      try {
+        // Initialize sample data
+        await dataService.initializeSampleData();
+        
+        // Initialize auth state
+        const { user: storedUser, token: storedToken } = await authService.initializeAuth();
+        if (storedUser && storedToken) {
+          dispatch(loginSuccess({ user: storedUser, token: storedToken }));
+        }
+      } catch (error) {
+        console.error('Error initializing app:', error);
+      }
+    };
+
+    initializeApp();
+  }, [dispatch, authService, dataService]);
 
   const login = useCallback(async (credentials: LoginCredentials) => {
     try {
       dispatch(loginStart());
-      const result = await loginMutation(credentials).unwrap();
+      const result = await authService.login(credentials.email, credentials.password);
       dispatch(loginSuccess({ user: result.user, token: result.token }));
       return result;
     } catch (error: any) {
-      const errorMessage = error.data?.message || 'Erro ao fazer login';
+      const errorMessage = error.message || 'Erro ao fazer login';
       dispatch(loginFailure(errorMessage));
       throw error;
     }
-  }, [dispatch, loginMutation]);
+  }, [dispatch, authService]);
 
   const register = useCallback(async (userData: RegisterData) => {
     try {
       dispatch(loginStart());
-      // Registration logic would be implemented here
-      // For now, we'll simulate a successful registration
-      const mockUser = {
-        id: '1',
-        name: userData.name,
-        email: userData.email,
-        phone: userData.phone,
-        cnpj: userData.cnpj,
-        subscriptionStatus: 'trial' as const,
-        createdAt: new Date().toISOString(),
-        updatedAt: new Date().toISOString(),
-      };
-      const mockToken = 'mock-jwt-token';
-      dispatch(loginSuccess({ user: mockUser, token: mockToken }));
-      return { user: mockUser, token: mockToken };
+      const result = await authService.register(userData);
+      dispatch(loginSuccess({ user: result.user, token: result.token }));
+      return result;
     } catch (error: any) {
-      const errorMessage = error.data?.message || 'Erro ao criar conta';
+      const errorMessage = error.message || 'Erro ao criar conta';
       dispatch(loginFailure(errorMessage));
       throw error;
     }
-  }, [dispatch]);
+  }, [dispatch, authService]);
 
   const signOut = useCallback(async () => {
     try {
-      await logoutMutation().unwrap();
+      await authService.logout();
     } catch (error) {
-      // Continue with logout even if API call fails
-      console.error('Logout API error:', error);
+      // Continue with logout even if local storage fails
+      console.error('Logout error:', error);
     } finally {
       dispatch(logout());
     }
-  }, [dispatch, logoutMutation]);
+  }, [dispatch, authService]);
 
   const updateUserProfile = useCallback((userData: Partial<typeof user>) => {
     if (user) {
-      dispatch(updateUser(userData));
+      dispatch(updateUser(userData as any));
     }
   }, [dispatch, user]);
 

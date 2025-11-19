@@ -1,6 +1,8 @@
 import { Dimensions, Platform } from 'react-native';
 import { COLORS } from './constants';
 
+export { COLORS };
+
 const { width, height } = Dimensions.get('window');
 
 // Breakpoints for different screen sizes

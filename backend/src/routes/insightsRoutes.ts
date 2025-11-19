@@ -2,7 +2,7 @@ import { Router } from "express";
 import { insightsController } from "@/controllers/insightsController";
 import { authenticate } from "@/middleware/auth";
 
-const router = Router();
+const router: ReturnType<typeof Router> = Router();
 
 // All insights routes require authentication
 router.use(authenticate);

@@ -6,7 +6,7 @@ generator client {
 }
 
 datasource db {
-  provider = "postgresql"
+  provider = "sqlite"
   url      = env("DATABASE_URL")
 }
 
@@ -28,6 +28,10 @@ model User {
   taxCalculations     TaxCalculation[]
   aiInsights          AIInsight[]
   userPreferences     UserPreferences?
+  pixKeys            PixKey[]
+  pixTransactions    PixTransaction[]
+  pixQrCodes         PixQRCode[]
+  pixSettings        PixSettings?
 
   @@map("users")
 }
@@ -40,7 +44,7 @@ model Business {
   revenueRange     String?   @map("revenue_range")
   city             String?
   state            String?
-  registrationDate DateTime? @map("registration_date") @db.Date
+  registrationDate DateTime? @map("registration_date")
   createdAt        DateTime  @default(now()) @map("created_at")
 
   // Relations
@@ -53,10 +57,10 @@ model Transaction {
   id            String    @id @default(cuid())
   userId        String    @map("user_id")
   type          String    // 'income' or 'expense'
-  amount        Decimal   @db.Decimal(12, 2)
+  amount        Decimal
   category      String?
   description   String?
-  date          DateTime  @db.Date
+  date          DateTime
   paymentMethod String?   @map("payment_method")
   invoiceId     String?   @map("invoice_id")
   createdAt     DateTime  @default(now()) @map("created_at")
@@ -72,12 +76,13 @@ model Invoice {
   id           String    @id @default(cuid())
   userId       String    @map("user_id")
   number       String    @unique
-  amount       Decimal   @db.Decimal(12, 2)
+  amount       Decimal
   status       String    @default("pending") // 'pending', 'paid', 'cancelled', 'overdue'
-  issueDate    DateTime  @map("issue_date") @db.Date
-  dueDate      DateTime? @map("due_date") @db.Date
+  issueDate    DateTime  @map("issue_date")
+  dueDate      DateTime? @map("due_date")
   clientName   String?   @map("client_name")
   clientCnpj  String?   @map("client_cnpj")
+  description  String?
   xmlUrl       String?   @map("xml_url")
   createdAt    DateTime  @default(now()) @map("created_at")
 
@@ -92,10 +97,10 @@ model TaxCalculation {
   id          String    @id @default(cuid())
   userId      String    @map("user_id")
   period      String    // 'YYYY-MM'
-  dasAmount   Decimal   @map("das_amount") @db.Decimal(12, 2)
+  dasAmount   Decimal   @map("das_amount")
   status      String    @default("pending") // 'pending', 'paid', 'overdue'
-  dueDate     DateTime  @map("due_date") @db.Date
-  paymentDate DateTime? @map("payment_date") @db.Date
+  dueDate     DateTime  @map("due_date")
+  paymentDate DateTime? @map("payment_date")
   barcode     String?
   createdAt   DateTime  @default(now()) @map("created_at")
 
@@ -119,6 +124,88 @@ model AIInsight {
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@map("ai_insights")
+}
+
+model PixKey {
+  id          String   @id @default(cuid())
+  userId      String   @map("user_id")
+  type        String   // 'cpf', 'cnpj', 'email', 'phone', 'random'
+  value       String
+  isDefault   Boolean  @default(false) @map("is_default")
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  // Relations
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  transactions PixTransaction[] @relation("PixKeyTransactions")
+  qrCodes     PixQRCode[]
+
+  @@map("pix_keys")
+}
+
+model PixTransaction {
+  id              String    @id @default(cuid())
+  userId          String    @map("user_id")
+  pixKeyId        String?   @map("pix_key_id")
+  amount          Decimal
+  description     String?
+  recipientName   String    @map("recipient_name")
+  recipientBank   String    @map("recipient_bank")
+  endToEndId      String    @map("end_to_end_id")
+  transactionId   String    @map("transaction_id")
+  status          String     @default("pending") // 'pending', 'completed', 'failed', 'refunded'
+  type            String     // 'sent', 'received'
+  scheduledFor    DateTime? @map("scheduled_for")
+  completedAt     DateTime?  @map("completed_at")
+  fee             Decimal    @default(0)
+  createdAt       DateTime   @default(now()) @map("created_at")
+
+  // Relations
+  user            User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  pixKey          PixKey?    @relation("PixKeyTransactions", fields: [pixKeyId], references: [id])
+
+  @@map("pix_transactions")
+}
+
+model PixQRCode {
+  id           String   @id @default(cuid())
+  userId       String   @map("user_id")
+  pixKeyId     String   @map("pix_key_id")
+  amount       Decimal
+  description  String?
+  merchantName String   @map("merchant_name")
+  merchantCity String   @map("merchant_city")
+  txid         String   @unique
+  qrCodeData   String   @map("qr_code_data")
+  qrCodeImage  String?  @map("qr_code_image")
+  expiresAt    DateTime @map("expires_at")
+  isUsed       Boolean  @default(false) @map("is_used")
+  createdAt    DateTime @default(now()) @map("created_at")
+
+  // Relations
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  pixKey       PixKey   @relation(fields: [pixKeyId], references: [id])
+
+  @@map("pix_qr_codes")
+}
+
+model PixSettings {
+  id                   String  @id @default(cuid())
+  userId               String  @unique @map("user_id")
+  isEnabled            Boolean @default(true) @map("is_enabled")
+  defaultPixKey        String? @map("default_pix_key")
+  autoConfirmPayments  Boolean @default(false) @map("auto_confirm_payments")
+  generateQrCodes     Boolean @default(true) @map("generate_qr_codes")
+  dailyLimit           Decimal @default(1000) @map("daily_limit")
+  monthlyLimit         Decimal @default(5000) @map("monthly_limit")
+  notificationEnabled Boolean @default(true) @map("notification_enabled")
+  createdAt           DateTime @default(now()) @map("created_at")
+  updatedAt           DateTime @updatedAt @map("updated_at")
+
+  // Relations
+  user                User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("pix_settings")
 }
 
 model UserPreferences {

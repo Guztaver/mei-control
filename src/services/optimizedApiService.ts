@@ -1,7 +1,7 @@
 import { BaseQueryFn } from '@reduxjs/toolkit/query';
 import { createApi, FetchBaseQueryError } from '@reduxjs/toolkit/query/react';
-// import { PerformanceService } from './performanceService';
-// import CacheService from './cacheService';
+import { PerformanceService } from './performanceService';
+import CacheService from './cacheService';
 import ErrorService from './errorService';
 
 interface OptimizedApiOptions {
@@ -14,8 +14,8 @@ interface OptimizedApiOptions {
 
 class OptimizedApiService {
   private static instance: OptimizedApiService;
-  // private cacheService: CacheService;
-  // private performanceService: PerformanceService;
+  private cacheService: CacheService;
+  private performanceService: PerformanceService;
   private errorService: ErrorService;
 
   static getInstance(): OptimizedApiService {

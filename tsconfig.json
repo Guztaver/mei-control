@@ -9,7 +9,7 @@
     "downlevelIteration": true,
     "target": "es2017",
     "lib": ["es2017", "dom"],
-    "moduleResolution": "node",
+    "moduleResolution": "bundler",
     "skipLibCheck": true,
     "paths": {
       "@/*": ["*"],

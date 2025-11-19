@@ -10,7 +10,7 @@ import {
 } from 'react-native';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { MainTabParamList } from '@/navigation/types';
-import Icon from 'react-native-vector-icons/MaterialIcons';
+import { MaterialIcons } from '@expo/vector-icons';
 
 import { Card } from '@/components/common/Card';
 import { Button } from '@/components/common/Button';
@@ -39,7 +39,7 @@ export const PixScreen: React.FC<Props> = ({ navigation }) => {
     data: transactions,
     isLoading: transactionsLoading,
     refetch: refetchTransactions,
-  } = useGetPixTransactionsQuery();
+  } = useGetPixTransactionsQuery({});
 
   const {
     data: limits,
@@ -177,8 +177,8 @@ export const PixScreen: React.FC<Props> = ({ navigation }) => {
             ]}
             onPress={() => setActiveTab(tab.key as any)}
           >
-            <Icon 
-              name={tab.icon} 
+            <MaterialIcons 
+              name={tab.icon as any} 
               size={20} 
               color={activeTab === tab.key ? COLORS.primary : COLORS.textSecondary} 
             />
@@ -196,7 +196,7 @@ export const PixScreen: React.FC<Props> = ({ navigation }) => {
       {activeTab === 'send' && (
         <View style={styles.tabContent}>
           <Card style={styles.actionCard}>
-            <Icon name="send" size={48} color={COLORS.primary} style={styles.actionIcon} />
+            <MaterialIcons name="send" size={48} color={COLORS.primary} style={styles.actionIcon} />
             <Text style={styles.actionTitle}>Enviar PIX</Text>
             <Text style={styles.actionDescription}>
               Transferência instantânea para qualquer chave PIX
@@ -237,7 +237,7 @@ export const PixScreen: React.FC<Props> = ({ navigation }) => {
       {activeTab === 'receive' && (
         <View style={styles.tabContent}>
           <Card style={styles.actionCard}>
-            <Icon name="qr-code-2" size={48} color={COLORS.primary} style={styles.actionIcon} />
+            <MaterialIcons name="qr-code-2" size={48} color={COLORS.primary} style={styles.actionIcon} />
             <Text style={styles.actionTitle}>Gerar QR Code</Text>
             <Text style={styles.actionDescription}>
               Crie um QR Code para receber pagamentos
@@ -285,7 +285,7 @@ export const PixScreen: React.FC<Props> = ({ navigation }) => {
             ))
           ) : (
             <Card style={styles.emptyCard}>
-              <Icon name="history" size={48} color={COLORS.textSecondary} />
+              <MaterialIcons name="history" size={48} color={COLORS.textSecondary} />
               <Text style={styles.emptyTitle}>Nenhuma transação</Text>
               <Text style={styles.emptyDescription}>
                 Suas transações PIX aparecerão aqui

@@ -1,5 +1,5 @@
-import { z } from "zod";
 import type { Prisma } from "@prisma/client";
+import { z } from "zod";
 
 // Transaction type schemas
 export const TransactionTypeSchema = z.enum(["income", "expense"]);
@@ -228,4 +228,11 @@ export interface MongooseValidationError extends Error {
 		}
 	>;
 	code?: number;
+}
+
+// JWT decoded payload type
+export interface JwtPayload {
+	id: string;
+	iat?: number;
+	exp?: number;
 }

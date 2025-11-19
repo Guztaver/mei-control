@@ -1,7 +1,3 @@
-export const API_BASE_URL = __DEV__ 
-  ? 'http://localhost:3001/api' 
-  : 'https://api.meicontrol.com.br/api';
-
 export const APP_NAME = 'MEIControl';
 export const APP_VERSION = '1.0.0';
 
@@ -11,6 +7,7 @@ export const COLORS = {
   accent: '#FF6F00', // Orange for energy
   background: '#FFFFFF',
   surface: '#F5F5F5',
+  card: '#FFFFFF',
   text: '#212121',
   textSecondary: '#757575',
   border: '#E0E0E0',
@@ -18,6 +15,8 @@ export const COLORS = {
   warning: '#F57C00',
   success: '#388E3C',
   info: '#0288D1',
+  white: '#FFFFFF',
+  black: '#000000',
 };
 
 export const SIZES = {

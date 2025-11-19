@@ -1,5 +1,5 @@
 import React from 'react';
-import { render, RenderOptions } from '@testing-library/react-native';
+import { View, render, RenderOptions } from '@testing-library/react-native';
 import { Provider } from 'react-redux';
 import { NavigationContainer } from '@react-navigation/native';
 import { store } from '@/store';
@@ -39,6 +39,9 @@ export * from '@testing-library/react-native';
 
 // Override render method
 export { customRender as render };
+
+// Export View for test components
+export { View };
 
 // Mock data generators
 export const createMockTransaction = (overrides = {}) => ({

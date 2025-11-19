@@ -1,14 +1,15 @@
 import React from 'react';
-import { 
-  TouchableOpacity, 
-  Text, 
-  StyleSheet, 
-  ViewStyle, 
+import {
+  TouchableOpacity,
+  Text,
+  StyleSheet,
+  ViewStyle,
   TextStyle,
-  ActivityIndicator 
+  ActivityIndicator,
+  View
 } from 'react-native';
 import { COLORS, SIZES } from '@/utils/constants';
-import { isTablet, getFontSize, responsive, form } from '@/utils/responsive';
+import { isTablet, getFontSize, getSpacing, responsive, form } from '@/utils/responsive';
 
 interface ButtonProps {
   title: string;
@@ -21,6 +22,7 @@ interface ButtonProps {
   textStyle?: TextStyle;
   icon?: React.ReactNode;
   responsive?: boolean;
+  accessibilityLabel?: string;
 }
 
 export const Button: React.FC<ButtonProps> = ({
@@ -34,6 +36,7 @@ export const Button: React.FC<ButtonProps> = ({
   textStyle,
   icon,
   responsive: isResponsive = false,
+  accessibilityLabel,
 }) => {
   const getButtonStyle = (): ViewStyle => {
     const baseStyle: ViewStyle = {
@@ -113,6 +116,7 @@ export const Button: React.FC<ButtonProps> = ({
       onPress={onPress}
       disabled={disabled || loading}
       activeOpacity={0.8}
+      accessibilityLabel={accessibilityLabel}
     >
       {loading ? (
         <ActivityIndicator 

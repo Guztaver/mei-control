@@ -1,5 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import NetInfo from '@react-native-netinfo/netinfo';
+import * as Network from 'expo-network';
 
 export interface OfflineQueueItem {
   id: string;
@@ -41,20 +41,30 @@ class OfflineService {
   // Initialize network monitoring
   private async initializeNetworkMonitoring(): Promise<void> {
     try {
-      const netInfo = await NetInfo.fetch();
-      this.isOnline = netInfo.isConnected ?? false;
+      // Check initial network state
+      const networkState = await Network.getNetworkStateAsync();
+      this.isOnline = networkState.isConnected ?? true;
 
-      NetInfo.addEventListener(state => {
-        const wasOnline = this.isOnline;
-        this.isOnline = state.isConnected ?? false;
+      // Set up interval to check network status periodically
+      // expo-network doesn't have event listeners like NetInfo, so we poll
+      setInterval(async () => {
+        try {
+          const currentNetworkState = await Network.getNetworkStateAsync();
+          const wasOnline = this.isOnline;
+          this.isOnline = currentNetworkState.isConnected ?? true;
 
-        if (!wasOnline && this.isOnline) {
-          // Network restored, try to sync
-          this.syncQueue();
+          if (!wasOnline && this.isOnline) {
+            // Network restored, try to sync
+            this.syncQueue();
+          }
+
+          if (wasOnline !== this.isOnline) {
+            this.notifyListeners(this.isOnline);
+          }
+        } catch (error) {
+          console.warn('Failed to check network status:', error);
         }
-
-        this.notifyListeners(this.isOnline);
-      });
+      }, 5000); // Check every 5 seconds
     } catch (error) {
       console.warn('Failed to initialize network monitoring:', error);
     }

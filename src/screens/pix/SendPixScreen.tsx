@@ -9,14 +9,14 @@ import {
 } from 'react-native';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { PixStackParamList } from '@/navigation/types';
-import Icon from 'react-native-vector-icons/MaterialIcons';
+import { MaterialIcons } from '@expo/vector-icons';
 
 import { Card } from '@/components/common/Card';
 import { Input } from '@/components/common/Input';
 import { Button } from '@/components/common/Button';
 import { LoadingSpinner } from '@/components/common/LoadingSpinner';
 
-import { useSendPixMutation, useGetPixKeysQuery, useGetPixLimitsQuery } from '@/store/api/pixApi';
+import { useCreatePixTransactionMutation, useGetPixKeysQuery, useGetPixLimitsQuery } from '@/store/api/pixApi';
 import { PixKey } from '@/types/pix';
 
 import { COLORS, SPACING } from '@/utils/constants';
@@ -36,7 +36,7 @@ export const SendPixScreen: React.FC<Props> = ({ navigation }) => {
 
   const [selectedKeyType, setSelectedKeyType] = useState<'cpf' | 'cnpj' | 'email' | 'phone' | 'random'>('cpf');
 
-  const [sendPix, { isLoading: isSending }] = useSendPixMutation();
+  const [sendPix, { isLoading: isSending }] = useCreatePixTransactionMutation();
   const { data: pixKeys } = useGetPixKeysQuery();
   const { data: limits } = useGetPixLimitsQuery();
 
@@ -82,10 +82,10 @@ export const SendPixScreen: React.FC<Props> = ({ navigation }) => {
       
       await sendPix({
         amount,
-        pixKey: formData.pixKey,
         description: formData.description,
         recipientName: formData.recipientName,
         recipientBank: formData.recipientBank,
+        type: 'sent',
       }).unwrap();
 
       Alert.alert(
@@ -166,8 +166,8 @@ export const SendPixScreen: React.FC<Props> = ({ navigation }) => {
               ]}
               onPress={() => setSelectedKeyType(type.key as any)}
             >
-              <Icon 
-                name={type.icon} 
+              <MaterialIcons 
+                name={type.icon as any} 
                 size={20} 
                 color={selectedKeyType === type.key ? COLORS.primary : COLORS.textSecondary} 
               />
@@ -237,7 +237,7 @@ export const SendPixScreen: React.FC<Props> = ({ navigation }) => {
       {limits && (
         <Card style={styles.limitsCard}>
           <View style={styles.limitsHeader}>
-            <Icon name="info" size={20} color={COLORS.info} />
+            <MaterialIcons name="info" size={20} color={COLORS.info} />
             <Text style={styles.limitsTitle}>Limites Disponíveis</Text>
           </View>
           <View style={styles.limitsRow}>

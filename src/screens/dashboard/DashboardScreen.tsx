@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import { 
   View, 
   Text, 
@@ -8,7 +8,7 @@ import {
   Dimensions 
 } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
-import { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
 import { MainTabParamList } from '@/navigation/types';
 
 import { SummaryCard } from '@/components/dashboard/SummaryCard';
@@ -17,6 +17,7 @@ import { RecentTransactions } from '@/components/dashboard/RecentTransactions';
 import { PieChart } from '@/components/charts/PieChart';
 import { BarChart } from '@/components/charts/BarChart';
 import { LoadingSpinner } from '@/components/common/LoadingSpinner';
+import { Card } from '@/components/common/Card';
 
 import { useGetTransactionSummaryQuery } from '@/store/api/transactionApi';
 import { useGetTransactionsQuery } from '@/store/api/transactionApi';
@@ -25,21 +26,21 @@ import { useGetExpenseCategoriesQuery } from '@/store/api/insightsApi';
 
 import { COLORS, SPACING } from '@/utils/constants';
 import { formatCurrency } from '@/utils/formatters';
-import { 
-  responsive, 
-  isTablet, 
-  getScreenSize, 
-  layout, 
-  chartDimensions,
-  getSpacing 
+import {
+  responsive,
+  isTablet,
+  getSpacing,
+  getScreenSize,
+  layout,
+  chartDimensions
 } from '@/utils/responsive';
 
 const { width, height } = Dimensions.get('window');
 
-type Props = NativeStackNavigationProp<MainTabParamList, 'Dashboard'>;
+type DashboardScreenNavigationProp = BottomTabNavigationProp<MainTabParamList, 'Dashboard'>;
 
-export const DashboardScreen: React.FC<Props> = () => {
-  const navigation = useNavigation();
+export const DashboardScreen: React.FC = () => {
+  const navigation = useNavigation<DashboardScreenNavigationProp>();
   const [refreshing, setRefreshing] = useState(false);
 
   // Get current date for filtering
@@ -91,7 +92,7 @@ export const DashboardScreen: React.FC<Props> = () => {
   };
 
   // Prepare data for charts
-  const pieChartData = expenseCategories?.slice(0, 5).map((category, index) => ({
+  const pieChartData = (Array.isArray(expenseCategories) ? expenseCategories.slice(0, 5) : []).map((category, index) => ({
     name: category.name,
     population: Math.round(category.amount),
     color: [
@@ -103,15 +104,15 @@ export const DashboardScreen: React.FC<Props> = () => {
     ][index % 5],
     legendFontColor: COLORS.text,
     legendFontSize: 12,
-  })) || [];
+  }));
 
   const barChartData = {
     labels: ['Receitas', 'Despesas', 'Lucro'],
     datasets: [{
       data: [
-        summary?.totalIncome || 0,
-        summary?.totalExpense || 0,
-        summary?.balance || 0,
+        Number(summary?.totalIncome || 0),
+        Number(summary?.totalExpense || 0),
+        Number(summary?.balance || 0),
       ],
     }],
   };
@@ -166,7 +167,7 @@ export const DashboardScreen: React.FC<Props> = () => {
           title="Margem de Lucro"
           amount={metrics?.profitMargin || 0}
           change={metrics?.profitMargin}
-          changeType={metrics?.profitMargin && metrics.profitMargin > 0 ? 'increase' : 'decrease'}
+          changeType={(metrics?.profitMargin && metrics.profitMargin > 0) ? 'increase' : (metrics?.profitMargin && metrics.profitMargin < 0) ? 'decrease' : 'neutral'}
           icon="📊"
           color={COLORS.secondary}
         />
@@ -204,7 +205,7 @@ export const DashboardScreen: React.FC<Props> = () => {
 
       {/* Recent Transactions */}
       <RecentTransactions
-        transactions={transactions || []}
+        transactions={Array.isArray(transactions) ? transactions : []}
         onSeeAll={handleSeeAllTransactions}
       />
     </ScrollView>
@@ -219,7 +220,9 @@ const styles = StyleSheet.create({
   contentContainer: {
     padding: getSpacing(1),
     paddingBottom: getSpacing(2),
-    ...layout.centerContainer,
+    maxWidth: layout.maxWidth,
+    alignSelf: 'center',
+    width: '100%',
   },
   header: {
     marginBottom: getSpacing(1.5),

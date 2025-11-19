@@ -10,7 +10,7 @@ import {
 } from 'react-native';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { MainTabParamList } from '@/navigation/types';
-import Icon from 'react-native-vector-icons/MaterialIcons';
+import { MaterialIcons } from '@expo/vector-icons';
 
 import { Card } from '@/components/common/Card';
 import { Button } from '@/components/common/Button';
@@ -26,7 +26,7 @@ import { formatDate } from '@/utils/formatters';
 import { getSpacing, isTablet } from '@/utils/responsive';
 import ExportService, { ExportFormat, ExportType, ExportOptions } from '@/services/exportService';
 
-type Props = NativeStackScreenProps<MainTabParamList, 'Export'>;
+type Props = NativeStackScreenProps<any, any>;
 
 export const ExportScreen: React.FC<Props> = ({ navigation }) => {
   const [exportType, setExportType] = useState<ExportType>('financial_report');
@@ -122,20 +122,20 @@ export const ExportScreen: React.FC<Props> = ({ navigation }) => {
   const getFormatIcon = (format: ExportFormat): string => {
     switch (format) {
       case 'pdf': return 'picture-as-pdf';
-      case 'excel': return 'table-chart';
+      case 'excel': return 'insert-chart';
       case 'csv': return 'description';
-      default: return 'file-download';
+      default: return 'download';
     }
   };
 
   const getTypeIcon = (type: ExportType): string => {
     switch (type) {
-      case 'transactions': return 'receipt-long';
-      case 'pix': return 'payments';
+      case 'transactions': return 'receipt';
+      case 'pix': return 'payment';
       case 'nfe': return 'description';
       case 'financial_report': return 'assessment';
-      case 'tax_report': return 'account-balance';
-      default: return 'file-download';
+      case 'tax_report': return 'account-balance-wallet';
+      default: return 'download';
     }
   };
 
@@ -169,8 +169,8 @@ export const ExportScreen: React.FC<Props> = ({ navigation }) => {
               ]}
               onPress={() => setExportType(type.key)}
             >
-              <Icon 
-                name={getTypeIcon(type.key)} 
+              <MaterialIcons 
+                name={getTypeIcon(type.key) as any} 
                 size={20} 
                 color={exportType === type.key ? COLORS.primary : COLORS.textSecondary} 
               />
@@ -186,7 +186,7 @@ export const ExportScreen: React.FC<Props> = ({ navigation }) => {
                 </Text>
               </View>
               {exportType === type.key && (
-                <Icon name="check-circle" size={24} color={COLORS.primary} />
+                <MaterialIcons name="check-circle" size={24} color={COLORS.primary} />
               )}
             </TouchableOpacity>
           ))}
@@ -210,8 +210,8 @@ export const ExportScreen: React.FC<Props> = ({ navigation }) => {
               ]}
               onPress={() => setExportFormat(format.key)}
             >
-              <Icon 
-                name={getFormatIcon(format.key)} 
+              <MaterialIcons 
+                name={getFormatIcon(format.key) as any} 
                 size={24} 
                 color={exportFormat === format.key ? COLORS.primary : COLORS.textSecondary} 
               />
@@ -255,7 +255,7 @@ export const ExportScreen: React.FC<Props> = ({ navigation }) => {
           onPress={() => setShowAdvancedOptions(!showAdvancedOptions)}
         >
           <Text style={styles.cardTitle}>Opções Avançadas</Text>
-          <Icon 
+          <MaterialIcons 
             name={showAdvancedOptions ? 'expand-less' : 'expand-more'} 
             size={24} 
             color={COLORS.textSecondary} 
@@ -306,7 +306,7 @@ export const ExportScreen: React.FC<Props> = ({ navigation }) => {
         <Button
           title="Exportar Dados"
           onPress={handleExport}
-          icon={<Icon name="file-download" size={20} color={COLORS.background} />}
+          icon={<MaterialIcons name="file-download" size={20} color={COLORS.background} />}
           style={styles.exportButton}
         />
       </View>

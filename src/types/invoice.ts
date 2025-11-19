@@ -8,6 +8,7 @@ export interface Invoice {
   dueDate?: string;
   clientName?: string;
   clientCnpj?: string;
+  description?: string;
   xmlUrl?: string;
   createdAt: string;
 }
@@ -17,6 +18,7 @@ export interface InvoiceFormData {
   amount: string;
   clientName: string;
   clientCnpj: string;
+  description: string;
   issueDate: string;
   dueDate: string;
 }

@@ -5,6 +5,9 @@ import {
   StyleSheet,
   ScrollView,
   TouchableOpacity,
+  Alert,
+  Share,
+  RefreshControl,
 } from 'react-native';
 
 import { Card } from '@/components/common/Card';
@@ -18,13 +21,17 @@ import { LineChart } from '@/components/charts/LineChart';
 import { useGetTransactionSummaryQuery } from '@/store/api/transactionApi';
 import { useGetFinancialMetricsQuery } from '@/store/api/insightsApi';
 import { useGetExpenseCategoriesQuery } from '@/store/api/insightsApi';
+import { useGetTransactionsQuery } from '@/store/api/transactionApi';
+import { useGetInvoicesQuery } from '@/store/api/invoiceApi';
+import { useGetTaxSummaryQuery } from '@/store/api/taxApi';
 
 import { formatCurrency, formatDate } from '@/utils/formatters';
 import { COLORS, SIZES, SPACING } from '@/utils/constants';
 
 export const ReportsScreen: React.FC = () => {
   const [selectedPeriod, setSelectedPeriod] = useState('current');
-  const [reportType, setReportType] = useState<'overview' | 'expenses' | 'income'>('overview');
+  const [reportType, setReportType] = useState<'overview' | 'transactions' | 'invoices' | 'taxes'>('overview');
+  const [refreshing, setRefreshing] = useState(false);
 
   const currentDate = new Date();
   const currentMonth = currentDate.toISOString().slice(0, 7);
@@ -34,19 +41,113 @@ export const ReportsScreen: React.FC = () => {
   const {
     data: summary,
     isLoading: summaryLoading,
+    refetch: refetchSummary,
   } = useGetTransactionSummaryQuery({ startDate, endDate });
 
   const {
     data: metrics,
     isLoading: metricsLoading,
+    refetch: refetchMetrics,
   } = useGetFinancialMetricsQuery({ period: currentMonth });
 
   const {
     data: expenseCategories,
     isLoading: categoriesLoading,
+    refetch: refetchCategories,
   } = useGetExpenseCategoriesQuery({ period: currentMonth });
 
+  const {
+    data: transactions,
+    refetch: refetchTransactions,
+  } = useGetTransactionsQuery({ startDate, endDate });
+
+  const {
+    data: invoices,
+    refetch: refetchInvoices,
+  } = useGetInvoicesQuery({ startDate, endDate });
+
+  const {
+    data: taxSummary,
+    refetch: refetchTaxSummary,
+  } = useGetTaxSummaryQuery({ year: currentDate.getFullYear().toString() });
+
   const isLoading = summaryLoading || metricsLoading || categoriesLoading;
+
+  const handleRefresh = async () => {
+    setRefreshing(true);
+    await Promise.all([
+      refetchSummary(),
+      refetchMetrics(),
+      refetchCategories(),
+      refetchTransactions(),
+      refetchInvoices(),
+      refetchTaxSummary(),
+    ]);
+    setRefreshing(false);
+  };
+
+  const handleExportReport = async () => {
+    try {
+      const reportData = generateReportData();
+      const reportText = formatReportForExport(reportData);
+      
+      await Share.share({
+        message: reportText,
+        title: `Relatório Financeiro - ${formatDate(new Date())}`,
+      });
+    } catch (error) {
+      Alert.alert('Erro', 'Falha ao exportar relatório');
+    }
+  };
+
+  const generateReportData = () => {
+    return {
+      period: selectedPeriod,
+      dateRange: { startDate, endDate },
+      transactions: transactions || [],
+      invoices: invoices || [],
+      taxSummary,
+      summary,
+      metrics,
+      expenseCategories: expenseCategories || [],
+    };
+  };
+
+  const formatReportForExport = (data: any) => {
+    const { period, dateRange, summary, metrics, taxSummary } = data;
+    const periodLabels = {
+      current: 'Mês Atual',
+      last: 'Último Mês',
+      quarter: 'Trimestre',
+      year: 'Ano',
+    };
+
+    return `
+RELATÓRIO FINANCEIRO - ${periodLabels[period as keyof typeof periodLabels]}
+Período: ${formatDate(new Date(dateRange.startDate))} a ${formatDate(new Date(dateRange.endDate))}
+
+RESUMO FINANCEIRO
+----------------
+Receita Total: ${formatCurrency(summary?.totalIncome || 0)}
+Despesa Total: ${formatCurrency(summary?.totalExpense || 0)}
+Saldo Líquido: ${formatCurrency(summary?.balance || 0)}
+Margem de Lucro: ${metrics?.profitMargin?.toFixed(1) || 0}%
+
+CATEGORIAS DE DESPESA
+---------------------
+${(expenseCategories || []).map((cat: any) => 
+  `${cat.name}: ${formatCurrency(cat.amount)}`
+).join('\n')}
+
+IMPOSTOS
+--------
+Total Pago: ${formatCurrency(taxSummary?.totalPaid || 0)}
+Total Pendente: ${formatCurrency(taxSummary?.totalPending || 0)}
+Total em Atraso: ${formatCurrency(taxSummary?.totalOverdue || 0)}
+
+Gerado em: ${formatDate(new Date())}
+    `.trim();
+  };
 
   // Prepare data for charts
   const pieChartData = expenseCategories?.slice(0, 5).map((category, index) => ({
@@ -113,11 +214,12 @@ export const ReportsScreen: React.FC = () => {
 
   const ReportTypeSelector = () => (
     <View style={styles.reportTypeSelector}>
-      {[
-        { key: 'overview', label: 'Visão Geral' },
-        { key: 'expenses', label: 'Despesas' },
-        { key: 'income', label: 'Receitas' },
-      ].map((type) => (
+        {[
+          { key: 'overview', label: 'Visão Geral' },
+          { key: 'transactions', label: 'Transações' },
+          { key: 'invoices', label: 'Notas Fiscais' },
+          { key: 'taxes', label: 'Impostos' },
+        ].map((type) => (
         <TouchableOpacity
           key={type.key}
           style={[
@@ -190,17 +292,46 @@ export const ReportsScreen: React.FC = () => {
         </>
       )}
 
-      {reportType === 'expenses' && pieChartData.length > 0 && (
+      {reportType === 'transactions' && (
+        <>
+          {pieChartData.length > 0 && (
+            <Card style={styles.chartCard}>
+              <Text style={styles.chartTitle}>Categorias de Despesa</Text>
+              <PieChart data={pieChartData} height={250} />
+            </Card>
+          )}
+          
+          <Card style={styles.chartCard}>
+            <Text style={styles.chartTitle}>Evolução de Receitas</Text>
+            <LineChart data={lineChartData} height={250} />
+          </Card>
+        </>
+      )}
+
+      {reportType === 'invoices' && (
         <Card style={styles.chartCard}>
-          <Text style={styles.chartTitle}>Categorias de Despesa</Text>
-          <PieChart data={pieChartData} height={250} />
+          <Text style={styles.chartTitle}>Resumo de Notas Fiscais</Text>
+          <BarChart data={barChartData} height={250} />
         </Card>
       )}
 
-      {reportType === 'income' && (
+      {reportType === 'taxes' && taxSummary && (
         <Card style={styles.chartCard}>
-          <Text style={styles.chartTitle}>Evolução de Receitas</Text>
-          <LineChart data={lineChartData} height={250} />
+          <Text style={styles.chartTitle}>Resumo de Impostos</Text>
+          <View style={styles.taxSummary}>
+            <View style={styles.taxRow}>
+              <Text style={styles.taxLabel}>Total Pago:</Text>
+              <Text style={styles.taxValue}>{formatCurrency(taxSummary.totalPaid)}</Text>
+            </View>
+            <View style={styles.taxRow}>
+              <Text style={styles.taxLabel}>Total Pendente:</Text>
+              <Text style={styles.taxValue}>{formatCurrency(taxSummary.totalPending)}</Text>
+            </View>
+            <View style={styles.taxRow}>
+              <Text style={styles.taxLabel}>Total em Atraso:</Text>
+              <Text style={styles.taxValue}>{formatCurrency(taxSummary.totalOverdue)}</Text>
+            </View>
+          </View>
         </Card>
       )}
     </View>
@@ -211,7 +342,13 @@ export const ReportsScreen: React.FC = () => {
   }
 
   return (
-    <ScrollView style={styles.container} showsVerticalScrollIndicator={false}>
+    <ScrollView 
+      style={styles.container} 
+      showsVerticalScrollIndicator={false}
+      refreshControl={
+        <RefreshControl refreshing={refreshing} onRefresh={handleRefresh} />
+      }
+    >
       <View style={styles.content}>
         <Text style={styles.title}>Relatórios Financeiros</Text>
         
@@ -223,20 +360,8 @@ export const ReportsScreen: React.FC = () => {
 
         <View style={styles.exportSection}>
           <Button
-            title="Exportar Relatório (PDF)"
-            onPress={() => {
-              // TODO: Implement PDF export
-              console.log('Exportar PDF');
-            }}
-            style={styles.exportButton}
-          />
-          <Button
-            title="Compartilhar Relatório"
-            onPress={() => {
-              // TODO: Implement sharing
-              console.log('Compartilhar');
-            }}
-            variant="outline"
+            title="Exportar Relatório"
+            onPress={handleExportReport}
             style={styles.exportButton}
           />
         </View>
@@ -369,5 +494,23 @@ const styles = StyleSheet.create({
   },
   exportButton: {
     marginBottom: SPACING.sm,
+  },
+  taxSummary: {
+    paddingVertical: SPACING.md,
+  },
+  taxRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingVertical: SPACING.sm,
+  },
+  taxLabel: {
+    fontSize: SIZES.medium,
+    color: COLORS.textSecondary,
+  },
+  taxValue: {
+    fontSize: SIZES.medium,
+    fontWeight: 'bold',
+    color: COLORS.text,
   },
 });

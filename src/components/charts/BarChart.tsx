@@ -14,6 +14,8 @@ interface BarChartProps {
   height?: number;
   fromZero?: boolean;
   showValuesOnTopOfBars?: boolean;
+  yAxisLabel?: string;
+  yAxisSuffix?: string;
 }
 
 export const BarChart: React.FC<BarChartProps> = ({
@@ -22,6 +24,8 @@ export const BarChart: React.FC<BarChartProps> = ({
   height = 220,
   fromZero = true,
   showValuesOnTopOfBars = true,
+  yAxisLabel = '',
+  yAxisSuffix = '',
 }) => {
   const chartConfig = {
     backgroundColor: COLORS.background,
@@ -55,6 +59,8 @@ export const BarChart: React.FC<BarChartProps> = ({
         withInnerLines={false}
         withHorizontalLabels={true}
         withVerticalLabels={true}
+        yAxisLabel={yAxisLabel}
+        yAxisSuffix={yAxisSuffix}
       />
     </View>
   );

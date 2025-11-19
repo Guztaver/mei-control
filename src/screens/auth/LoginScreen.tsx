@@ -12,7 +12,7 @@ import { AuthStackParamList } from '@/navigation';
 import { Button } from '@/components/common/Button';
 import { Input } from '@/components/common/Input';
 import { useAuth } from '@/hooks/useAuth';
-import { validateEmail, validatePassword } from '@/utils/validators';
+import { validateEmail } from '@/utils/validators';
 import { COLORS, SPACING } from '@/utils/constants';
 
 type Props = NativeStackScreenProps<AuthStackParamList, 'Login'>;
@@ -38,9 +38,9 @@ export const LoginScreen: React.FC<Props> = ({ navigation }) => {
       newErrors.email = 'E-mail inválido';
     }
 
-    const passwordValidation = validatePassword(password);
-    if (!passwordValidation.isValid) {
-      newErrors.password = passwordValidation.message;
+    // Password validation removed - any password is accepted
+    if (!password) {
+      newErrors.password = 'Digite uma senha';
     }
 
     setErrors(newErrors);

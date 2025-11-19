@@ -6,11 +6,14 @@ import {
   ScrollView,
   Alert,
   TouchableOpacity,
+  Linking,
+  Share,
 } from 'react-native';
 import { COLORS, SPACING } from '@/utils/constants';
 import { Card } from '@/components/common/Card';
 import { Input } from '@/components/common/Input';
 import { Button } from '@/components/common/Button';
+import { useCreateTaxCalculationMutation, useGenerateDasPaymentMutation } from '@/store/api/taxApi';
 
 interface TaxCalculation {
   dasValue: number;
@@ -20,6 +23,10 @@ interface TaxCalculation {
   totalRevenue: number;
   month: string;
   year: string;
+  dueDate: string;
+  barcode?: string;
+  paymentLink?: string;
+  status?: 'pending' | 'paid' | 'overdue';
 }
 
 const TAX_RATES = {
@@ -52,6 +59,9 @@ export const TaxCalculatorScreen: React.FC = () => {
   const [month, setMonth] = useState(new Date().getMonth().toString());
   const [year, setYear] = useState(new Date().getFullYear().toString());
   const [calculation, setCalculation] = useState<TaxCalculation | null>(null);
+  
+  const [createTaxCalculation] = useCreateTaxCalculationMutation();
+  const [generateDasPayment] = useGenerateDasPaymentMutation();
 
   const calculateTaxes = () => {
     const revenueValue = parseFloat(revenue);
@@ -64,9 +74,11 @@ export const TaxCalculatorScreen: React.FC = () => {
     const rates = TAX_RATES[businessType as keyof typeof TAX_RATES];
     const dasValue = revenueValue * rates.total;
     const inssValue = revenueValue * rates.inss;
-    const issValue = rates.iss ? revenueValue * rates.iss : 0;
-    const icmsValue = rates.icms ? revenueValue * rates.icms : 0;
+    const issValue = 'iss' in rates ? revenueValue * rates.iss : 0;
+    const icmsValue = 'icms' in rates ? revenueValue * rates.icms : 0;
 
+    const dueDate = new Date(parseInt(year), parseInt(month), 20).toISOString().split('T')[0];
+    
     setCalculation({
       dasValue,
       inssValue,
@@ -75,6 +87,68 @@ export const TaxCalculatorScreen: React.FC = () => {
       totalRevenue: revenueValue,
       month,
       year,
+      dueDate,
+      status: 'pending',
+    });
+  };
+
+  const saveCalculation = async () => {
+    if (!calculation) return;
+    
+    try {
+      const period = `${calculation.year}-${calculation.month.padStart(2, '0')}`;
+      await createTaxCalculation({
+        period,
+        totalRevenue: calculation.totalRevenue,
+        businessType: businessType as any,
+        dasAmount: calculation.dasValue,
+        inssValue: calculation.inssValue,
+        issValue: calculation.issValue,
+        icmsValue: calculation.icmsValue,
+        dueDate: calculation.dueDate,
+      }).unwrap();
+      
+      Alert.alert('Sucesso', 'Cálculo salvo com sucesso!');
+    } catch (error) {
+      Alert.alert('Erro', 'Falha ao salvar cálculo. Tente novamente.');
+    }
+  };
+
+  const generatePayment = async () => {
+    if (!calculation) return;
+    
+    try {
+      const result = await generateDasPayment('temp-id').unwrap();
+      setCalculation({
+        ...calculation,
+        barcode: result.barcode,
+        paymentLink: result.paymentLink,
+      });
+      
+      Alert.alert('Sucesso', 'Boleto DAS gerado com sucesso!');
+    } catch (error) {
+      Alert.alert('Erro', 'Falha ao gerar boleto. Tente novamente.');
+    }
+  };
+
+  const sharePayment = async () => {
+    if (!calculation?.paymentLink) return;
+    
+    try {
+      await Share.share({
+        message: `Pague seu DAS - ${formatCurrency(calculation.dasValue)}\n${calculation.paymentLink}`,
+        title: 'Pagamento DAS',
+      });
+    } catch (error) {
+      Alert.alert('Erro', 'Falha ao compartilhar link de pagamento.');
+    }
+  };
+
+  const openPaymentLink = () => {
+    if (!calculation?.paymentLink) return;
+    
+    Linking.openURL(calculation.paymentLink).catch(() => {
+      Alert.alert('Erro', 'Não foi possível abrir o link de pagamento.');
     });
   };
 
@@ -226,6 +300,37 @@ export const TaxCalculatorScreen: React.FC = () => {
               ⚠️ O pagamento do DAS deve ser feito até o dia 20 de cada mês.
             </Text>
           </View>
+
+          <View style={styles.actionButtons}>
+            <Button
+              title="Salvar Cálculo"
+              onPress={saveCalculation}
+              style={styles.actionButton}
+            />
+            
+            {!calculation.barcode && (
+              <Button
+                title="Gerar Boleto DAS"
+                onPress={generatePayment}
+                style={styles.actionButton}
+              />
+            )}
+            
+            {calculation.paymentLink && (
+              <>
+                <Button
+                  title="Abrir Link de Pagamento"
+                  onPress={openPaymentLink}
+                  style={styles.actionButton}
+                />
+                <Button
+                  title="Compartilhar"
+                  onPress={sharePayment}
+                  style={styles.actionButton}
+                />
+              </>
+            )}
+          </View>
         </Card>
       )}
     </ScrollView>
@@ -344,5 +449,12 @@ const styles = StyleSheet.create({
   alertText: {
     fontSize: 14,
     color: '#856404',
+  },
+  actionButtons: {
+    marginTop: SPACING.lg,
+    gap: SPACING.md,
+  },
+  actionButton: {
+    marginBottom: SPACING.sm,
   },
 });

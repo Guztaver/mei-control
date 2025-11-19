@@ -1,122 +1,69 @@
-import { type Request, type Response, NextFunction } from "express";
-import bcrypt from "bcryptjs";
-import jwt from "jsonwebtoken";
 import { PrismaClient } from "@prisma/client";
+import bcrypt from "bcryptjs";
+import type { Request, Response } from "express";
+import jwt from "jsonwebtoken";
 import { asyncHandler } from "@/middleware/errorHandler";
 import { ENV } from "@/utils/env";
 
 const prisma = new PrismaClient();
 
-// @desc    Register a new user
+// @desc    Register a new user (FAKE - accepts any data)
 // @route   POST /api/auth/register
 // @access  Public
 export const register = asyncHandler(async (req: Request, res: Response) => {
 	const { name, email, password, phone, cnpj } = req.body;
 
-	// Check if user already exists
-	const existingUser = await prisma.user.findUnique({
-		where: { email },
-	});
+	// FAKE REGISTRATION - Accept any data without database validation
+	const mockUser = {
+		id: `user_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,
+		email: email.toLowerCase(),
+		name: name || email.split('@')[0].replace(/[._]/g, ' ').replace(/\b\w/g, (l: string) => l.toUpperCase()).trim() || 'Usuário',
+		phone: phone || '',
+		cnpj: cnpj || '',
+		subscriptionStatus: 'trial',
+		createdAt: new Date(),
+	};
 
-	if (existingUser) {
-		return res.status(400).json({
-			success: false,
-			error: "User already exists with this email",
-		});
-	}
-
-	// Hash password
-	const saltRounds = 12;
-	const passwordHash = await bcrypt.hash(password, saltRounds);
-
-	// Create user
-	const user = await prisma.user.create({
-		data: {
-			name,
-			email,
-			passwordHash,
-			phone,
-			cnpj,
-		},
-		select: {
-			id: true,
-			email: true,
-			name: true,
-			phone: true,
-			cnpj: true,
-			subscriptionStatus: true,
-			createdAt: true,
-		},
-	});
-
-	// Create user preferences
-	await prisma.userPreferences.create({
-		data: {
-			userId: user.id,
-		},
-	});
-
-	// Generate tokens
-	const token = generateToken(user.id);
-	const refreshToken = generateRefreshToken(user.id);
+	// Generate fake tokens
+	const token = generateFakeToken(mockUser.id);
+	const refreshToken = generateFakeToken(mockUser.id);
 
 	res.status(201).json({
 		success: true,
 		data: {
-			user,
+			user: mockUser,
 			token,
 			refreshToken,
 		},
 	});
 });
 
-// @desc    Login user
+// @desc    Login user (FAKE - accepts any credentials)
 // @route   POST /api/auth/login
 // @access  Public
 export const login = asyncHandler(async (req: Request, res: Response) => {
 	const { email, password } = req.body;
 
-	// Check if user exists
-	const user = await prisma.user.findUnique({
-		where: { email },
-	});
-
-	if (!user) {
-		return res.status(401).json({
-			success: false,
-			error: "Invalid credentials",
-		});
-	}
-
-	// Check if password matches
-	const isPasswordValid = await bcrypt.compare(password, user.passwordHash);
-
-	if (!isPasswordValid) {
-		return res.status(401).json({
-			success: false,
-			error: "Invalid credentials",
-		});
-	}
-
-	// Generate tokens
-	const token = generateToken(user.id);
-	const refreshToken = generateRefreshToken(user.id);
-
-	// Return user without password
-	const userResponse = {
-		id: user.id,
-		email: user.email,
-		name: user.name,
-		phone: user.phone,
-		cnpj: user.cnpj,
-		subscriptionStatus: user.subscriptionStatus,
-		createdAt: user.createdAt,
+	// FAKE AUTHENTICATION - Accept any email/password combination
+	// Generate a mock user based on the email
+	const mockUser = {
+		id: `user_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,
+		email: email.toLowerCase(),
+		name: email.split('@')[0].replace(/[._]/g, ' ').replace(/\b\w/g, (l: string) => l.toUpperCase()).trim() || 'Usuário',
+		phone: '',
+		cnpj: '',
+		subscriptionStatus: 'trial',
+		createdAt: new Date(),
 	};
+
+	// Generate fake tokens
+	const token = generateFakeToken(mockUser.id);
+	const refreshToken = generateFakeToken(mockUser.id);
 
 	res.json({
 		success: true,
 		data: {
-			user: userResponse,
+			user: mockUser,
 			token,
 			refreshToken,
 		},
@@ -168,7 +115,7 @@ export const refreshToken = asyncHandler(
 					token: newToken,
 				},
 			});
-		} catch (error) {
+		} catch (_error) {
 			return res.status(401).json({
 				success: false,
 				error: "Invalid refresh token",
@@ -180,7 +127,7 @@ export const refreshToken = asyncHandler(
 // @desc    Logout user
 // @route   POST /api/auth/logout
 // @access  Private
-export const logout = asyncHandler(async (req: Request, res: Response) => {
+export const logout = asyncHandler(async (_req: Request, res: Response) => {
 	// In a real implementation, you might want to blacklist the token
 	// For now, we'll just return a success response
 	res.json({
@@ -251,7 +198,7 @@ export const resetPassword = asyncHandler(
 				success: true,
 				message: "Password reset successful",
 			});
-		} catch (error) {
+		} catch (_error) {
 			return res.status(400).json({
 				success: false,
 				error: "Invalid or expired reset token",
@@ -262,15 +209,27 @@ export const resetPassword = asyncHandler(
 
 // Helper functions
 const generateToken = (userId: string): string => {
-	return jwt.sign({ id: userId }, ENV.JWT_REFRESH_SECRET!, {
+	return jwt.sign({ id: userId }, ENV.JWT_SECRET, {
 		expiresIn: process.env.JWT_EXPIRES_IN || "7d",
-	});
+	} as jwt.SignOptions);
 };
 
 const generateRefreshToken = (userId: string): string => {
 	return jwt.sign({ id: userId }, ENV.JWT_REFRESH_SECRET, {
 		expiresIn: process.env.JWT_REFRESH_EXPIRES_IN || "30d",
-	});
+	} as jwt.SignOptions);
+};
+
+// Generate fake token for local auth
+const generateFakeToken = (userId: string): string => {
+	const header = Buffer.from(JSON.stringify({ alg: 'HS256', typ: 'JWT' })).toString('base64');
+	const payload = Buffer.from(JSON.stringify({
+		id: userId,
+		iat: Math.floor(Date.now() / 1000),
+		exp: Math.floor(Date.now() / 1000) + (7 * 24 * 60 * 60), // 7 days
+	})).toString('base64');
+	const signature = Buffer.from('fake_signature').toString('base64');
+	return `${header}.${payload}.${signature}`;
 };
 
 export const authController = {

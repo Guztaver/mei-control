@@ -4,6 +4,7 @@ import { InvoiceListScreen } from '@/screens/invoices/InvoiceListScreen';
 import { AddInvoiceScreen } from '@/screens/invoices/AddInvoiceScreen';
 import { InvoiceDetailScreen } from '@/screens/invoices/InvoiceDetailScreen';
 import { TaxCalculatorScreen } from '@/screens/invoices/TaxCalculatorScreen';
+import { NFETemplatesScreen } from '@/screens/invoices/NFETemplatesScreen';
 
 import type { InvoiceStackParamList } from './types';
 
@@ -43,6 +44,11 @@ export const InvoiceNavigator: React.FC = () => {
         name="TaxCalculator" 
         component={TaxCalculatorScreen}
         options={{ title: 'Calculadora DAS' }}
+      />
+      <Stack.Screen 
+        name="NFETemplates" 
+        component={NFETemplatesScreen}
+        options={{ title: 'Templates NF-e' }}
       />
     </Stack.Navigator>
   );

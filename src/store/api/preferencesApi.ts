@@ -1,4 +1,5 @@
 import { createApi, fakeBaseQuery } from '@reduxjs/toolkit/query/react';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { UserPreferences } from '../slices/preferencesSlice';
 
 export const preferencesApi = createApi({
@@ -10,8 +11,8 @@ export const preferencesApi = createApi({
       queryFn: async () => {
         try {
           // In a real app, this would fetch from your backend
-          // For now, we'll simulate with localStorage
-          const stored = localStorage.getItem('userPreferences');
+          // For now, we'll simulate with AsyncStorage
+          const stored = await AsyncStorage.getItem('userPreferences');
           if (stored) {
             return { data: JSON.parse(stored) };
           }
@@ -26,11 +27,11 @@ export const preferencesApi = createApi({
       queryFn: async (preferences) => {
         try {
           // In a real app, this would update your backend
-          // For now, we'll simulate with localStorage
-          const existing = localStorage.getItem('userPreferences');
+          // For now, we'll simulate with AsyncStorage
+          const existing = await AsyncStorage.getItem('userPreferences');
           const current = existing ? JSON.parse(existing) : {};
           const updated = { ...current, ...preferences };
-          localStorage.setItem('userPreferences', JSON.stringify(updated));
+          await AsyncStorage.setItem('userPreferences', JSON.stringify(updated));
           return { data: updated };
         } catch (error) {
           return { error: { status: 500, data: error } };
@@ -41,7 +42,7 @@ export const preferencesApi = createApi({
     resetPreferences: builder.mutation<void, void>({
       queryFn: async () => {
         try {
-          localStorage.removeItem('userPreferences');
+          await AsyncStorage.removeItem('userPreferences');
           return { data: undefined };
         } catch (error) {
           return { error: { status: 500, data: error } };
