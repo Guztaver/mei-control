@@ -1,4 +1,4 @@
-import { Alert, Platform } from 'react-native';
+import { Alert, Platform, AlertButton } from 'react-native';
 
 export type ErrorSeverity = 'low' | 'medium' | 'high' | 'critical';
 export type ErrorCategory = 'network' | 'validation' | 'authentication' | 'permission' | 'business' | 'system' | 'ui';
@@ -42,7 +42,7 @@ class ErrorService {
     options: ErrorHandlingOptions = {}
   ): AppError {
     const appError = this.normalizeError(error);
-    
+
     // Add to queue
     this.addToQueue(appError);
 
@@ -67,7 +67,7 @@ class ErrorService {
   // Network error handling
   handleNetworkError(error: any, context?: Record<string, any>): AppError {
     const message = this.getNetworkErrorMessage(error);
-    
+
     return this.handleError({
       id: this.generateErrorId(),
       message,
@@ -103,7 +103,7 @@ class ErrorService {
   // Authentication error handling
   handleAuthError(error: any): AppError {
     const message = this.getAuthErrorMessage(error);
-    
+
     return this.handleError({
       id: this.generateErrorId(),
       message,
@@ -135,7 +135,7 @@ class ErrorService {
   handlePermissionError(permission: string): AppError {
     return this.handleError({
       id: this.generateErrorId(),
-      message: `Permissão necessária: ${permission}`,
+      message: `Permissão necessária: ${permission} `,
       code: 'PERMISSION_ERROR',
       severity: 'high',
       category: 'permission',
@@ -219,7 +219,7 @@ class ErrorService {
 
   private addToQueue(error: AppError): void {
     this.errorQueue.unshift(error);
-    
+
     if (this.errorQueue.length > this.maxQueueSize) {
       this.errorQueue = this.errorQueue.slice(0, this.maxQueueSize);
     }
@@ -227,7 +227,7 @@ class ErrorService {
 
   private logToConsole(error: AppError): void {
     const logLevel = this.getLogLevel(error.severity);
-    
+
     console[logLevel]('App Error:', {
       id: error.id,
       message: error.message,
@@ -259,7 +259,7 @@ class ErrorService {
   private showErrorAlert(error: AppError, options: ErrorHandlingOptions): void {
     const title = this.getAlertTitle(error.severity);
     const message = options.customMessage || error.message;
-    
+
     if (error.retryable && options.retryAction) {
       Alert.alert(
         title,
@@ -276,8 +276,8 @@ class ErrorService {
         ]
       );
     } else {
-      const buttons = [{ text: 'OK' }];
-      
+      const buttons: AlertButton[] = [{ text: 'OK' }];
+
       if (error.userAction) {
         buttons.unshift({
           text: error.userAction,
@@ -286,7 +286,7 @@ class ErrorService {
           },
         });
       }
-      
+
       Alert.alert(title, message, buttons);
     }
   }
@@ -297,7 +297,7 @@ class ErrorService {
     }
 
     const status = error.response.status;
-    
+
     switch (status) {
       case 400:
         return 'Requisição inválida. Verifique os dados e tente novamente.';
@@ -375,7 +375,7 @@ class ErrorService {
   }
 
   private generateErrorId(): string {
-    return `error_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
+    return `error_${Date.now()}_${Math.random().toString(36).substr(2, 9)} `;
   }
 }
 

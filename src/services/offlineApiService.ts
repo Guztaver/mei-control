@@ -55,14 +55,14 @@ class OfflineApiService {
               message: 'No internet connection and no cached data available',
               offline: true,
             },
-          } as FetchBaseQueryError,
+          } as any as FetchBaseQueryError,
         };
       }
 
       // If offline and this is a mutation, queue it
       if (!isOnline && !this.isGetRequest(args) && enableOfflineMode) {
         await this.queueMutation(args, api, extraOptions);
-        
+
         // Return optimistic response if available
         const optimisticResponse = this.getOptimisticResponse(args, extraOptions);
         if (optimisticResponse) {
@@ -77,7 +77,7 @@ class OfflineApiService {
               offline: true,
               queued: true,
             },
-          } as FetchBaseQueryError,
+          } as any as FetchBaseQueryError,
         };
       }
 
@@ -107,9 +107,9 @@ class OfflineApiService {
   // Queue mutation for offline sync
   private async queueMutation(args: any, api: any, extraOptions: any): Promise<void> {
     const { method, url, body } = args;
-    
+
     let type: 'create' | 'update' | 'delete';
-    
+
     switch (method?.toUpperCase()) {
       case 'POST':
         type = 'create';
@@ -147,7 +147,7 @@ class OfflineApiService {
 
     // Generate basic optimistic response for common operations
     const { method, body } = args;
-    
+
     switch (method?.toUpperCase()) {
       case 'POST':
         return {
@@ -175,7 +175,7 @@ class OfflineApiService {
     isSyncing: boolean;
   } {
     const queueStatus = this.offlineService.getQueueStatus();
-    
+
     return {
       isOnline: queueStatus.isOnline,
       queueSize: queueStatus.itemCount,

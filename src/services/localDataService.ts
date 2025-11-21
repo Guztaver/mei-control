@@ -2,10 +2,12 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Transaction, TransactionFormData, TransactionSummary } from '@/types/transaction';
 import { Invoice } from '@/types/invoice';
 import { PixKey, PixTransaction, PixQRCode } from '@/types/pix';
+import { NFE, NFEConfig, NFETemplate } from '@/types/nfe';
 // import { AIInsight } from '@/types/insights';
 import { Budget, FinancialGoal, BudgetAlert, BudgetAnalytics } from '@/types/budget';
 import { TransactionCategory, TransactionRule, CategorizationResult } from '@/store/api/categorizationApi';
-import { CashFlowPrediction, ExpenseAnomaly, RevenueForecast, SmartRecommendation, FinancialHealthScore, SpendingPattern, AIInsight } from '@/store/api/aiAnalyticsApi';
+import { CashFlowPrediction, ExpenseAnomaly, RevenueForecast, SmartRecommendation, FinancialHealthScore, SpendingPattern } from '@/store/api/aiAnalyticsApi';
+import { AIInsight } from '@/types/insights';
 import { RecurringInvoiceTemplate, AdvancedInvoice, InvoiceAnalytics } from '@/store/api/advancedInvoiceApi';
 import { BankAccount, BankTransaction, BankSync, TransferRequest, BankAnalytics } from '@/store/api/bankIntegrationApi';
 
@@ -90,8 +92,11 @@ class LocalDataService {
   async getTransactions(filters?: {
     type?: 'income' | 'expense';
     category?: string;
+    paymentMethod?: string;
     startDate?: string;
     endDate?: string;
+    minAmount?: number;
+    maxAmount?: number;
   }): Promise<Transaction[]> {
     const transactions = await this.getEntities<StoredTransaction>(this.KEYS.TRANSACTIONS);
 
@@ -105,6 +110,10 @@ class LocalDataService {
       filtered = filtered.filter(t => t.category === filters.category);
     }
 
+    if (filters?.paymentMethod) {
+      filtered = filtered.filter(t => t.paymentMethod === filters.paymentMethod);
+    }
+
     if (filters?.startDate) {
       const startDate = new Date(filters.startDate);
       filtered = filtered.filter(t => new Date(t.date) >= startDate);
@@ -113,6 +122,14 @@ class LocalDataService {
     if (filters?.endDate) {
       const endDate = new Date(filters.endDate);
       filtered = filtered.filter(t => new Date(t.date) <= endDate);
+    }
+
+    if (filters?.minAmount !== undefined) {
+      filtered = filtered.filter(t => t.amount >= filters.minAmount!);
+    }
+
+    if (filters?.maxAmount !== undefined) {
+      filtered = filtered.filter(t => t.amount <= filters.maxAmount!);
     }
 
     // Sort by date (newest first)
@@ -426,6 +443,16 @@ class LocalDataService {
   }
 
   // NFE Methods
+  async getNFEs(): Promise<NFE[]> {
+    // In this mock, we'll treat invoices as NFEs or fetch from a specific NFE key if separate
+    // For now, let's assume they are stored in KEYS.NFES if that exists, or we can use invoices
+    // Looking at KEYS, we might need to add NFES key if not present, or use INVOICES
+    // Let's check KEYS first. Assuming KEYS.NFES exists or we add it.
+    // Actually, let's just return invoices cast as NFEs for now as per getNFE implementation
+    const invoices = await this.getInvoices();
+    return invoices as unknown as NFE[];
+  }
+
   async getNFE(id: string): Promise<Invoice | null> {
     // Reusing invoice as NFE for simplicity in this mock
     return this.getInvoice(id);
@@ -947,6 +974,12 @@ class LocalDataService {
     const insight = insights.find(i => i.id === id);
     if (!insight) throw new Error('Insight not found');
     return this.updateAIInsight(id, { isRead: true });
+  }
+
+  async deleteInsight(id: string): Promise<void> {
+    const insights = await this.getEntities<StoredAIInsight>(this.KEYS.AI_INSIGHTS);
+    const filtered = insights.filter(i => i.id !== id);
+    await this.saveEntities(this.KEYS.AI_INSIGHTS, filtered);
   }
 
   async markInsightAsActioned(params: any): Promise<AIInsight> {

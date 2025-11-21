@@ -20,7 +20,6 @@ import { useGetInsightsQuery } from '@/store/api/insightsApi';
 import { useGetTransactionsQuery } from '@/store/api/transactionApi';
 import { useGetPixTransactionsQuery } from '@/store/api/pixApi';
 import { useGetNFEsQuery } from '@/store/api/nfeApi';
-import AIInsightsService, { AIInsight, FinancialPrediction } from '@/services/aiInsightsService';
 
 interface InsightData {
   revenueTrend: Array<{ month: string; value: number }>;
@@ -37,58 +36,31 @@ interface InsightData {
     title: string;
     description: string;
     impact: 'high' | 'medium' | 'low';
+    id: string; // Added id to recommendation type
+    confidence: number; // Added confidence to recommendation type
+    actionable: boolean; // Added actionable to recommendation type
+    suggestedActions: string[]; // Added suggestedActions to recommendation type
+  }>;
+  financialPredictions: Array<{ // Added financialPredictions to InsightData
+    period: string;
+    predictedRevenue: number;
+    predictedExpenses: number;
+    predictedProfit: number;
+    confidence: number;
   }>;
 }
 
 export const InsightsScreen: React.FC = () => {
   const [refreshing, setRefreshing] = useState(false);
   const [selectedPeriod, setSelectedPeriod] = useState<'month' | 'quarter' | 'year'>('month');
-  const [aiInsights, setAiInsights] = useState<AIInsight[]>([]);
-  const [predictions, setPredictions] = useState<FinancialPrediction[]>([]);
-  const [isGeneratingInsights, setIsGeneratingInsights] = useState(false);
-  
+
   const { data: insights, isLoading, error, refetch } = useGetInsightsQuery({
     period: selectedPeriod,
   });
 
-  const { data: transactions } = useGetTransactionsQuery({});
-  const { data: pixTransactions } = useGetPixTransactionsQuery({});
-  const { data: nfes } = useGetNFEsQuery({});
-
-  const aiService = AIInsightsService.getInstance();
-
-  const generateAIInsights = async () => {
-    if (!transactions || !pixTransactions || !nfes) return;
-    
-    setIsGeneratingInsights(true);
-    try {
-      const [insights, predictions] = await Promise.all([
-        aiService.generateInsights(transactions, pixTransactions, nfes),
-        aiService.generatePredictions(transactions, pixTransactions)
-      ]);
-      
-      setAiInsights(insights);
-      setPredictions(predictions);
-    } catch (error) {
-      console.error('Error generating AI insights:', error);
-      Alert.alert('Erro', 'Não foi possível gerar insights de IA.');
-    } finally {
-      setIsGeneratingInsights(false);
-    }
-  };
-
-  useEffect(() => {
-    if (transactions && pixTransactions && nfes) {
-      generateAIInsights();
-    }
-  }, [transactions, pixTransactions, nfes]);
-
   const onRefresh = async () => {
     setRefreshing(true);
-    await Promise.all([
-      refetch(),
-      generateAIInsights()
-    ]);
+    await refetch();
     setRefreshing(false);
   };
 
@@ -138,6 +110,29 @@ export const InsightsScreen: React.FC = () => {
     );
   }
 
+  const revenueTrendData = insights?.revenueTrend ? {
+    labels: insights.revenueTrend.map(d => d.month),
+    datasets: [{
+      data: insights.revenueTrend.map(d => d.value)
+    }]
+  } : null;
+
+  const categoryBreakdownData = insights?.categoryBreakdown ?
+    insights.categoryBreakdown.map(item => ({
+      name: item.name,
+      population: item.value,
+      color: item.color,
+      legendFontColor: COLORS.textSecondary,
+      legendFontSize: 12
+    })) : [];
+
+  const monthlyComparisonData = insights?.monthlyComparison ? {
+    labels: insights.monthlyComparison.map(d => d.month),
+    datasets: [{
+      data: insights.monthlyComparison.map(d => d.income - d.expenses),
+    }]
+  } : null;
+
   return (
     <ScrollView
       style={styles.container}
@@ -149,7 +144,7 @@ export const InsightsScreen: React.FC = () => {
       <View style={styles.header}>
         <Text style={styles.title}>Insights de IA</Text>
         <Text style={styles.subtitle}>Recomendações inteligentes para seu negócio</Text>
-        
+
         <View style={styles.periodSelector}>
           {(['month', 'quarter', 'year'] as const).map((period) => (
             <TouchableOpacity
@@ -176,11 +171,10 @@ export const InsightsScreen: React.FC = () => {
       {/* Revenue Trend */}
       <Card style={styles.card}>
         <Text style={styles.cardTitle}>Tendência de Faturamento</Text>
-        {insights?.revenueTrend && (
+        {revenueTrendData && (
           <LineChart
-            data={insights.revenueTrend}
+            data={revenueTrendData}
             height={200}
-            color={COLORS.primary}
           />
         )}
       </Card>
@@ -188,9 +182,9 @@ export const InsightsScreen: React.FC = () => {
       {/* Category Breakdown */}
       <Card style={styles.card}>
         <Text style={styles.cardTitle}>Distribuição por Categoria</Text>
-        {insights?.categoryBreakdown && (
+        {categoryBreakdownData.length > 0 && (
           <PieChart
-            data={insights.categoryBreakdown}
+            data={categoryBreakdownData}
             height={200}
           />
         )}
@@ -199,9 +193,9 @@ export const InsightsScreen: React.FC = () => {
       {/* Monthly Comparison */}
       <Card style={styles.card}>
         <Text style={styles.cardTitle}>Receitas vs Despesas</Text>
-        {insights?.monthlyComparison && (
+        {monthlyComparisonData && (
           <BarChart
-            data={insights.monthlyComparison}
+            data={monthlyComparisonData}
             height={200}
           />
         )}
@@ -232,21 +226,21 @@ export const InsightsScreen: React.FC = () => {
       {/* Predictions */}
       <Card style={styles.card}>
         <Text style={styles.cardTitle}>Previsões para o Próximo Mês</Text>
-        
+
         <View style={styles.predictionItem}>
           <Text style={styles.predictionLabel}>Receita Prevista:</Text>
           <Text style={styles.predictionValue}>
             {insights?.predictions && formatCurrency(insights.predictions.nextMonthRevenue)}
           </Text>
         </View>
-        
+
         <View style={styles.predictionItem}>
           <Text style={styles.predictionLabel}>Despesas Previstas:</Text>
           <Text style={styles.predictionValue}>
             {insights?.predictions && formatCurrency(insights.predictions.nextMonthExpenses)}
           </Text>
         </View>
-        
+
         <View style={styles.predictionItem}>
           <Text style={styles.predictionLabel}>Economia Recomendada:</Text>
           <Text style={[styles.predictionValue, styles.predictionValueHighlight]}>
@@ -259,15 +253,15 @@ export const InsightsScreen: React.FC = () => {
       <Card style={styles.card}>
         <View style={styles.sectionHeader}>
           <Text style={styles.cardTitle}>Insights Inteligentes</Text>
-          <TouchableOpacity onPress={generateAIInsights} disabled={isGeneratingInsights}>
+          <TouchableOpacity onPress={refetch} disabled={isLoading}>
             <Text style={styles.refreshText}>
-              {isGeneratingInsights ? 'Analisando...' : 'Atualizar'}
+              {isLoading ? 'Analisando...' : 'Atualizar'}
             </Text>
           </TouchableOpacity>
         </View>
-        
-        {aiInsights.length > 0 ? (
-          aiInsights.slice(0, 5).map((insight, index) => (
+
+        {insights?.recommendations && insights.recommendations.length > 0 ? (
+          insights.recommendations.map((insight, index) => (
             <View key={insight.id} style={styles.recommendationItem}>
               <View style={styles.recommendationHeader}>
                 <Text style={styles.recommendationIcon}>
@@ -281,8 +275,8 @@ export const InsightsScreen: React.FC = () => {
                         styles.impactText,
                         { color: getImpactColor(insight.impact) }
                       ]}>
-                        {insight.impact === 'high' ? 'Alto' : 
-                         insight.impact === 'medium' ? 'Médio' : 'Baixo'} impacto
+                        {insight.impact === 'high' ? 'Alto' :
+                          insight.impact === 'medium' ? 'Médio' : 'Baixo'} impacto
                       </Text>
                     </View>
                     <Text style={styles.confidenceText}>
@@ -309,22 +303,22 @@ export const InsightsScreen: React.FC = () => {
         ) : (
           <View style={styles.noInsightsContainer}>
             <Text style={styles.noInsightsText}>
-              {isGeneratingInsights ? 'Analisando seus dados...' : 'Nenhum insight disponível no momento'}
+              {isLoading ? 'Analisando seus dados...' : 'Nenhum insight disponível no momento'}
             </Text>
           </View>
         )}
       </Card>
 
       {/* Financial Predictions */}
-      {predictions.length > 0 && (
+      {insights?.financialPredictions && insights.financialPredictions.length > 0 && (
         <Card style={styles.card}>
           <Text style={styles.cardTitle}>Previsões Financeiras</Text>
-          {predictions.map((prediction, index) => (
+          {insights.financialPredictions.map((prediction, index) => (
             <View key={prediction.period} style={styles.predictionItem}>
               <Text style={styles.predictionPeriod}>
-                {new Date(prediction.period + '-01').toLocaleDateString('pt-BR', { 
-                  month: 'long', 
-                  year: 'numeric' 
+                {new Date(prediction.period + '-01').toLocaleDateString('pt-BR', {
+                  month: 'long',
+                  year: 'numeric'
                 })}
               </Text>
               <View style={styles.predictionValues}>
@@ -354,11 +348,11 @@ export const InsightsScreen: React.FC = () => {
                     Confiança: {prediction.confidence}%
                   </Text>
                   <View style={styles.confidenceTrack}>
-                    <View 
+                    <View
                       style={[
                         styles.confidenceFill,
                         { width: `${prediction.confidence}%` }
-                      ]} 
+                      ]}
                     />
                   </View>
                 </View>
@@ -612,15 +606,6 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-  },
-  predictionLabel: {
-    fontSize: 14,
-    color: COLORS.textSecondary,
-  },
-  predictionValue: {
-    fontSize: 14,
-    fontWeight: '600',
-    color: COLORS.text,
   },
   profitPositive: {
     color: COLORS.success,

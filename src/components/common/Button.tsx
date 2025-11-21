@@ -3,6 +3,7 @@ import {
   TouchableOpacity,
   Text,
   StyleSheet,
+  StyleProp,
   ViewStyle,
   TextStyle,
   ActivityIndicator,
@@ -18,8 +19,8 @@ interface ButtonProps {
   size?: 'small' | 'medium' | 'large';
   disabled?: boolean;
   loading?: boolean;
-  style?: ViewStyle;
-  textStyle?: TextStyle;
+  style?: StyleProp<ViewStyle>;
+  textStyle?: StyleProp<TextStyle>;
   icon?: React.ReactNode;
   responsive?: boolean;
   accessibilityLabel?: string;
@@ -47,17 +48,17 @@ export const Button: React.FC<ButtonProps> = ({
     };
 
     const sizeStyle = {
-      small: { 
-        paddingVertical: isResponsive ? form.buttonHeight * 0.4 : 8, 
-        paddingHorizontal: isResponsive ? getSpacing(1.5) : 16 
+      small: {
+        paddingVertical: isResponsive ? form.buttonHeight * 0.4 : 8,
+        paddingHorizontal: isResponsive ? getSpacing(1.5) : 16
       },
-      medium: { 
-        paddingVertical: isResponsive ? form.buttonHeight * 0.5 : 12, 
-        paddingHorizontal: isResponsive ? getSpacing(2) : 24 
+      medium: {
+        paddingVertical: isResponsive ? form.buttonHeight * 0.5 : 12,
+        paddingHorizontal: isResponsive ? getSpacing(2) : 24
       },
-      large: { 
-        paddingVertical: isResponsive ? form.buttonHeight * 0.6 : 16, 
-        paddingHorizontal: isResponsive ? getSpacing(3) : 32 
+      large: {
+        paddingVertical: isResponsive ? form.buttonHeight * 0.6 : 16,
+        paddingHorizontal: isResponsive ? getSpacing(3) : 32
       },
     };
 
@@ -119,9 +120,9 @@ export const Button: React.FC<ButtonProps> = ({
       accessibilityLabel={accessibilityLabel}
     >
       {loading ? (
-        <ActivityIndicator 
-          size={isTablet() ? "large" : "small"} 
-          color={variant === 'outline' ? COLORS.primary : COLORS.background} 
+        <ActivityIndicator
+          size={isTablet() ? "large" : "small"}
+          color={variant === 'outline' ? COLORS.primary : COLORS.background}
         />
       ) : (
         <>

@@ -1,32 +1,11 @@
 import { Transaction } from '@/types/transaction';
 import { PixTransaction } from '@/types/pix';
 import { NFE } from '@/types/nfe';
+import { InsightData, AIInsight, FinancialPrediction } from '@/types/insights';
 
-export interface AIInsight {
-  id: string;
-  type: 'revenue' | 'expense' | 'cash_flow' | 'tax' | 'efficiency' | 'prediction' | 'opportunity';
-  title: string;
-  description: string;
-  impact: 'high' | 'medium' | 'low';
-  confidence: number; // 0-100
-  actionable: boolean;
-  suggestedActions?: string[];
-  data?: any;
-  createdAt: string;
-}
+// AIInsight is imported from @/types/insights
 
-export interface FinancialPrediction {
-  period: string;
-  predictedRevenue: number;
-  predictedExpenses: number;
-  predictedProfit: number;
-  confidence: number;
-  factors: Array<{
-    name: string;
-    impact: number;
-    description: string;
-  }>;
-}
+// FinancialPrediction is imported from @/types/insights
 
 export interface CashFlowAnalysis {
   currentBalance: number;
@@ -150,32 +129,32 @@ class AIInsightsService {
   // Analyze revenue patterns and generate insights
   private analyzeRevenue(transactions: Transaction[], pixTransactions: PixTransaction[]): AIInsight[] {
     const insights: AIInsight[] = [];
-    
+
     if (!Array.isArray(transactions) || !Array.isArray(pixTransactions)) return insights;
-    
+
     const revenueTransactions = transactions.filter(t => t.type === 'income');
     const revenuePixTransactions = pixTransactions.filter(t => t.status === 'completed');
-    
+
     const totalRevenue = revenueTransactions.reduce((sum, t) => sum + t.amount, 0) +
-                        revenuePixTransactions.reduce((sum, t) => sum + t.amount, 0);
+      revenuePixTransactions.reduce((sum, t) => sum + t.amount, 0);
 
     // Revenue growth insight
     if (revenueTransactions.length > 0) {
       const recentRevenue = revenueTransactions
         .filter(t => new Date(t.date) > new Date(Date.now() - 30 * 24 * 60 * 60 * 1000))
         .reduce((sum, t) => sum + t.amount, 0);
-      
+
       const previousRevenue = revenueTransactions
         .filter(t => {
           const date = new Date(t.date);
-          return date > new Date(Date.now() - 60 * 24 * 60 * 60 * 1000) && 
-                 date <= new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
+          return date > new Date(Date.now() - 60 * 24 * 60 * 60 * 1000) &&
+            date <= new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
         })
         .reduce((sum, t) => sum + t.amount, 0);
 
       if (previousRevenue > 0) {
         const growthRate = ((recentRevenue - previousRevenue) / previousRevenue) * 100;
-        
+
         if (growthRate > 20) {
           insights.push({
             id: `revenue-growth-${Date.now()}`,
@@ -217,7 +196,7 @@ class AIInsightsService {
     // PIX adoption insight
     if (pixTransactions.length > 0) {
       const pixPercentage = (pixTransactions.length / (revenueTransactions.length + pixTransactions.length)) * 100;
-      
+
       if (pixPercentage > 50) {
         insights.push({
           id: `pix-adoption-${Date.now()}`,
@@ -244,11 +223,11 @@ class AIInsightsService {
   // Analyze expense patterns and generate insights
   private analyzeExpenses(transactions: Transaction[]): AIInsight[] {
     const insights: AIInsight[] = [];
-    
+
     if (!Array.isArray(transactions)) return insights;
-    
+
     const expenseTransactions = transactions.filter(t => t.type === 'expense');
-    
+
     if (expenseTransactions.length === 0) return insights;
 
     // Category analysis
@@ -291,8 +270,8 @@ class AIInsightsService {
     const previousWeekExpenses = expenseTransactions
       .filter(t => {
         const date = new Date(t.date);
-        return date > new Date(Date.now() - 14 * 24 * 60 * 60 * 1000) && 
-               date <= new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
+        return date > new Date(Date.now() - 14 * 24 * 60 * 60 * 1000) &&
+          date <= new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
       })
       .reduce((sum, t) => sum + t.amount, 0);
 
@@ -321,9 +300,9 @@ class AIInsightsService {
   // Analyze cash flow patterns
   private analyzeCashFlow(transactions: Transaction[], pixTransactions: PixTransaction[]): AIInsight[] {
     const insights: AIInsight[] = [];
-    
+
     if (!Array.isArray(transactions) || !Array.isArray(pixTransactions)) return insights;
-    
+
     const allTransactions = [
       ...transactions.map(t => ({ ...t, source: 'transaction' })),
       ...pixTransactions.filter(t => t.status === 'completed').map(t => ({
@@ -376,9 +355,9 @@ class AIInsightsService {
   // Analyze tax implications
   private analyzeTaxes(transactions: Transaction[], nfes: NFE[]): AIInsight[] {
     const insights: AIInsight[] = [];
-    
+
     if (!Array.isArray(transactions) || !Array.isArray(nfes)) return insights;
-    
+
     const revenueTransactions = transactions.filter(t => t.type === 'income');
     const totalRevenue = revenueTransactions.reduce((sum, t) => sum + t.amount, 0);
 
@@ -408,7 +387,7 @@ class AIInsightsService {
     if (nfes.length > 0) {
       const authorizedNFEs = nfes.filter(nfe => nfe.status === 'authorized').length;
       const totalNFEs = nfes.length;
-      
+
       if (authorizedNFEs / totalNFEs < 0.8) {
         insights.push({
           id: `nfe-compliance-${Date.now()}`,
@@ -440,12 +419,12 @@ class AIInsightsService {
 
     // Transaction efficiency
     const totalTransactions = transactions.length + pixTransactions.length;
-    const digitalTransactions = pixTransactions.length + 
+    const digitalTransactions = pixTransactions.length +
       transactions.filter(t => t.paymentMethod === 'PIX' || t.paymentMethod === 'Transferência Bancária').length;
 
     if (totalTransactions > 0) {
       const digitalPercentage = (digitalTransactions / totalTransactions) * 100;
-      
+
       if (digitalPercentage > 80) {
         insights.push({
           id: `digital-efficiency-${Date.now()}`,
@@ -487,9 +466,9 @@ class AIInsightsService {
     pixTransactions: PixTransaction[]
   ): Promise<FinancialPrediction[]> {
     const predictions: FinancialPrediction[] = [];
-    
+
     if (!Array.isArray(transactions) || !Array.isArray(pixTransactions)) return predictions;
-    
+
     // Combine all revenue data
     const allRevenue = [
       ...transactions.filter(t => t.type === 'income'),
@@ -505,19 +484,19 @@ class AIInsightsService {
     // Calculate monthly averages and trends
     const monthlyData = this.groupByMonth(allRevenue);
     const months = Object.keys(monthlyData).sort();
-    
+
     if (months.length >= 3) {
       // Simple linear regression for prediction
       const trend = this.calculateTrend(monthlyData);
-      
+
       for (let i = 1; i <= 3; i++) {
         const nextMonth = new Date();
         nextMonth.setMonth(nextMonth.getMonth() + i);
         const monthKey = `${nextMonth.getFullYear()}-${String(nextMonth.getMonth() + 1).padStart(2, '0')}`;
-        
+
         const predictedRevenue = Math.max(0, trend.slope * (months.length + i) + trend.intercept);
         const predictedExpenses = predictedRevenue * 0.7; // Assume 70% expense ratio
-        
+
         predictions.push({
           period: monthKey,
           predictedRevenue,
@@ -563,17 +542,155 @@ class AIInsightsService {
   private calculateTrend(monthlyData: Record<string, number>): { slope: number; intercept: number } {
     const months = Object.keys(monthlyData).sort();
     const values = months.map(month => monthlyData[month]);
-    
+
     const n = values.length;
     const xSum = months.reduce((sum, _, index) => sum + index, 0);
     const ySum = values.reduce((sum, value) => sum + value, 0);
     const xySum = months.reduce((sum, _, index) => sum + index * values[index], 0);
     const x2Sum = months.reduce((sum, _, index) => sum + index * index, 0);
-    
+
     const slope = (n * xySum - xSum * ySum) / (n * x2Sum - xSum * xSum);
     const intercept = (ySum - slope * xSum) / n;
-    
+
     return { slope, intercept };
+  }
+  // Generate dashboard data
+  async generateDashboardData(
+    transactions: Transaction[],
+    pixTransactions: PixTransaction[],
+    nfes: NFE[]
+  ): Promise<InsightData> {
+    const revenueTrend = this.calculateRevenueTrend(transactions, pixTransactions);
+    const categoryBreakdown = this.calculateCategoryBreakdown(transactions);
+    const monthlyComparison = this.calculateMonthlyComparison(transactions, pixTransactions);
+    const topCategories = this.calculateTopCategories(transactions);
+    const predictionsList = await this.generatePredictions(transactions, pixTransactions);
+    const predictions = await this.calculatePredictions(predictionsList);
+    const insights = await this.generateInsights(transactions, pixTransactions, nfes);
+
+    const recommendations = insights.slice(0, 5);
+
+    return {
+      revenueTrend,
+      categoryBreakdown,
+      monthlyComparison,
+      topCategories,
+      predictions,
+      recommendations,
+      financialPredictions: predictionsList,
+    };
+  }
+
+  private calculateRevenueTrend(transactions: Transaction[], pixTransactions: PixTransaction[]) {
+    const monthlyRevenue = this.getMonthlyRevenue(transactions, pixTransactions);
+    return Object.entries(monthlyRevenue)
+      .sort((a, b) => a[0].localeCompare(b[0]))
+      .slice(-6)
+      .map(([month, value]) => ({ month, value }));
+  }
+
+  private calculateCategoryBreakdown(transactions: Transaction[]) {
+    const expenses = transactions.filter(t => t.type === 'expense');
+    const byCategory = expenses.reduce((acc, t) => {
+      const category = t.category || 'Outros';
+      acc[category] = (acc[category] || 0) + t.amount;
+      return acc;
+    }, {} as Record<string, number>);
+
+    const colors = ['#FF6384', '#36A2EB', '#FFCE56', '#4BC0C0', '#9966FF', '#FF9F40'];
+
+    return Object.entries(byCategory)
+      .map(([name, value], index) => ({
+        name,
+        value,
+        color: colors[index % colors.length]
+      }))
+      .sort((a, b) => b.value - a.value);
+  }
+
+  private calculateMonthlyComparison(transactions: Transaction[], pixTransactions: PixTransaction[]) {
+    const monthlyData = this.getMonthlyData(transactions, pixTransactions);
+    return Object.entries(monthlyData)
+      .sort((a, b) => a[0].localeCompare(b[0]))
+      .slice(-6)
+      .map(([month, data]) => ({
+        month,
+        income: data.income,
+        expenses: data.expenses
+      }));
+  }
+
+  private calculateTopCategories(transactions: Transaction[]) {
+    const expenses = transactions.filter(t => t.type === 'expense');
+    const totalExpenses = expenses.reduce((sum, t) => sum + t.amount, 0);
+    const byCategory = expenses.reduce((acc, t) => {
+      const category = t.category || 'Outros';
+      acc[category] = (acc[category] || 0) + t.amount;
+      return acc;
+    }, {} as Record<string, number>);
+
+    return Object.entries(byCategory)
+      .map(([category, amount]) => ({
+        category,
+        amount,
+        percentage: totalExpenses > 0 ? parseFloat(((amount / totalExpenses) * 100).toFixed(1)) : 0
+      }))
+      .sort((a, b) => b.amount - a.amount)
+      .slice(0, 5);
+  }
+
+  private async calculatePredictions(predictions: FinancialPrediction[]) {
+    if (predictions.length > 0) {
+      const nextMonth = predictions[0];
+      return {
+        nextMonthRevenue: nextMonth.predictedRevenue,
+        nextMonthExpenses: nextMonth.predictedExpenses,
+        recommendedSavings: nextMonth.predictedRevenue * 0.2 // Recommend saving 20%
+      };
+    }
+    return {
+      nextMonthRevenue: 0,
+      nextMonthExpenses: 0,
+      recommendedSavings: 0
+    };
+  }
+
+  private getMonthlyRevenue(transactions: Transaction[], pixTransactions: PixTransaction[]) {
+    const revenue: Record<string, number> = {};
+
+    transactions.filter(t => t.type === 'income').forEach(t => {
+      const month = t.date.substring(0, 7); // YYYY-MM
+      revenue[month] = (revenue[month] || 0) + t.amount;
+    });
+
+    pixTransactions.filter(t => t.status === 'completed').forEach(t => {
+      const month = t.createdAt.substring(0, 7);
+      revenue[month] = (revenue[month] || 0) + t.amount;
+    });
+
+    return revenue;
+  }
+
+  private getMonthlyData(transactions: Transaction[], pixTransactions: PixTransaction[]) {
+    const data: Record<string, { income: number; expenses: number }> = {};
+
+    transactions.forEach(t => {
+      const month = t.date.substring(0, 7);
+      if (!data[month]) data[month] = { income: 0, expenses: 0 };
+      if (t.type === 'income') {
+        data[month].income += t.amount;
+      } else {
+        data[month].expenses += t.amount;
+      }
+    });
+
+    pixTransactions.filter(t => t.status === 'completed').forEach(t => {
+      const month = t.createdAt.substring(0, 7);
+      if (!data[month]) data[month] = { income: 0, expenses: 0 };
+      data[month].income += t.amount;
+    });
+
+    return data;
   }
 }
 

@@ -76,73 +76,12 @@ export const invoiceApi = apiSlice.injectEndpoints({
     }),
 
     // NF-e specific operations
-    generateNFE: builder.mutation<{
-      invoice: Invoice;
-      nfe: {
-        number: string;
-        verificationCode: string;
-        xmlUrl: string;
-        pdfUrl: string;
-      };
-    }, {
-      id: string;
-      clientName: string;
-      clientCnpj: string;
-      description?: string;
-    }>({
-      queryFn: async ({ id }) => {
-        try {
-          const result = await localDataService.generateNFE(id);
-          return { data: result };
-        } catch (error) {
-          return { error: { status: 500, data: { message: 'Failed to generate NFE' } } };
-        }
-      },
-      invalidatesTags: ['Invoice'],
-    }),
 
-    cancelNFE: builder.mutation<void, { id: string; justification: string }>({
-      queryFn: async ({ id, justification }) => {
-        try {
-          await localDataService.cancelNFE(id, justification);
-          return { data: undefined };
-        } catch (error) {
-          return { error: { status: 500, data: { message: 'Failed to cancel NFE' } } };
-        }
-      },
-      invalidatesTags: ['Invoice'],
-    }),
 
-    getNFEStatus: builder.query<{
-      invoice: Invoice;
-      nfeStatus: {
-        status: string;
-        authorized?: boolean;
-      };
-    }, string>({
-      queryFn: async (id) => {
-        try {
-          const result = await localDataService.getNFEStatus(id);
-          return { data: result };
-        } catch (error) {
-          return { error: { status: 500, data: { message: 'Failed to get NFE status' } } };
-        }
-      },
-      providesTags: ['Invoice'],
-    }),
+
 
     // Tax calculations
-    getTaxCalculations: builder.query<any[], void>({
-      queryFn: async () => {
-        try {
-          const result = await localDataService.getTaxCalculations();
-          return { data: result };
-        } catch (error) {
-          return { error: { status: 500, data: { message: 'Failed to get tax calculations' } } };
-        }
-      },
-      providesTags: ['Invoice'],
-    }),
+
 
     calculateTax: builder.mutation<{
       taxCalculation: any;
@@ -171,9 +110,6 @@ export const {
   useCreateInvoiceMutation,
   useUpdateInvoiceMutation,
   useDeleteInvoiceMutation,
-  useGenerateNFEMutation,
-  useCancelNFEMutation,
-  useGetNFEStatusQuery,
-  useGetTaxCalculationsQuery,
+
   useCalculateTaxMutation,
 } = invoiceApi;

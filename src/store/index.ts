@@ -31,10 +31,7 @@ export const store = configureStore({
     budget: budgetSliceReducer,
     api: apiSlice.reducer,
     [preferencesApi.reducerPath]: preferencesApi.reducer,
-    [pixApi.reducerPath]: pixApi.reducer,
-    [nfeApi.reducerPath]: nfeApi.reducer,
     [budgetApi.reducerPath]: budgetApi.reducer,
-    [taxApi.reducerPath]: taxApi.reducer,
     [categorizationApi.reducerPath]: categorizationApi.reducer,
     [offlineApi.reducerPath]: offlineApi.reducer,
     [aiAnalyticsApi.reducerPath]: aiAnalyticsApi.reducer,
@@ -46,7 +43,7 @@ export const store = configureStore({
       serializableCheck: {
         ignoredActions: ['persist/PERSIST', 'persist/REHYDRATE'],
       },
-    }).concat(apiSlice.middleware, preferencesApi.middleware, pixApi.middleware, nfeApi.middleware, budgetApi.middleware, taxApi.middleware, categorizationApi.middleware, offlineApi.middleware, aiAnalyticsApi.middleware, advancedInvoiceApi.middleware, bankIntegrationApi.middleware),
+    }).concat(apiSlice.middleware, preferencesApi.middleware, budgetApi.middleware, categorizationApi.middleware, offlineApi.middleware, aiAnalyticsApi.middleware, advancedInvoiceApi.middleware, bankIntegrationApi.middleware),
 });
 
 export type RootState = ReturnType<typeof store.getState>;

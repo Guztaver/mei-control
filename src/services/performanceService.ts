@@ -81,7 +81,7 @@ class PerformanceService {
 
     const endTime = performance.now();
     const duration = endTime - startTime;
-    
+
     this.recordMetric({
       name,
       value: duration,
@@ -97,7 +97,7 @@ class PerformanceService {
   // Record a metric
   recordMetric(metric: PerformanceMetric): void {
     this.metrics.push(metric);
-    
+
     // Keep only recent metrics
     if (this.metrics.length > this.MAX_METRICS) {
       this.metrics = this.metrics.slice(-this.MAX_METRICS);
@@ -119,11 +119,11 @@ class PerformanceService {
     context?: Record<string, any>
   ): Promise<T> {
     const startTime = performance.now();
-    
+
     try {
       const result = await fn();
       const duration = performance.now() - startTime;
-      
+
       this.recordMetric({
         name,
         value: duration,
@@ -131,19 +131,19 @@ class PerformanceService {
         timestamp: Date.now(),
         context,
       });
-      
+
       return result;
     } catch (error) {
       const duration = performance.now() - startTime;
-      
+
       this.recordMetric({
         name: `${name}_error`,
         value: duration,
         unit: 'ms',
         timestamp: Date.now(),
-        context: { ...context, error: error.message },
+        context: { ...context, error: (error as Error).message },
       });
-      
+
       throw error;
     }
   }
@@ -155,11 +155,11 @@ class PerformanceService {
     context?: Record<string, any>
   ): T {
     const startTime = performance.now();
-    
+
     try {
       const result = fn();
       const duration = performance.now() - startTime;
-      
+
       this.recordMetric({
         name,
         value: duration,
@@ -167,19 +167,19 @@ class PerformanceService {
         timestamp: Date.now(),
         context,
       });
-      
+
       return result;
     } catch (error) {
       const duration = performance.now() - startTime;
-      
+
       this.recordMetric({
         name: `${name}_error`,
         value: duration,
         unit: 'ms',
         timestamp: Date.now(),
-        context: { ...context, error: error.message },
+        context: { ...context, error: (error as Error).message },
       });
-      
+
       throw error;
     }
   }
@@ -187,16 +187,16 @@ class PerformanceService {
   // Get metrics by name
   getMetrics(name?: string, timeRange?: number): PerformanceMetric[] {
     let filtered = this.metrics;
-    
+
     if (name) {
       filtered = filtered.filter(metric => metric.name === name);
     }
-    
+
     if (timeRange) {
       const cutoff = Date.now() - timeRange;
       filtered = filtered.filter(metric => metric.timestamp >= cutoff);
     }
-    
+
     return filtered;
   }
 
@@ -211,22 +211,22 @@ class PerformanceService {
     p99: number;
   } | null {
     const metrics = this.getMetrics(name, timeRange);
-    
+
     if (metrics.length === 0) {
       return null;
     }
-    
+
     const values = metrics.map(m => m.value).sort((a, b) => a - b);
     const count = values.length;
     const min = values[0];
     const max = values[count - 1];
     const avg = values.reduce((sum, val) => sum + val, 0) / count;
-    const median = count % 2 === 0 
-      ? (values[count / 2 - 1] + values[count / 2]) / 2 
+    const median = count % 2 === 0
+      ? (values[count / 2 - 1] + values[count / 2]) / 2
       : values[Math.floor(count / 2)];
     const p95 = values[Math.floor(count * 0.95)];
     const p99 = values[Math.floor(count * 0.99)];
-    
+
     return { count, min, max, avg, median, p95, p99 };
   }
 
@@ -236,7 +236,7 @@ class PerformanceService {
     if (!threshold) return;
 
     let level: 'warning' | 'critical' | null = null;
-    
+
     if (metric.value >= threshold.critical) {
       level = 'critical';
     } else if (metric.value >= threshold.warning) {
@@ -255,9 +255,9 @@ class PerformanceService {
     level: 'warning' | 'critical'
   ): void {
     const message = `Performance ${level}: ${metric.name} = ${metric.value}${metric.unit} (threshold: ${level} = ${level === 'warning' ? threshold.warning : threshold.critical}${threshold.unit})`;
-    
+
     console.warn(message);
-    
+
     // In production, you might want to send this to a monitoring service
     if (!__DEV__) {
       this.sendAlertToService({
@@ -291,7 +291,7 @@ class PerformanceService {
   }> {
     // Get memory usage (simplified)
     const memoryUsage = await this.getMemoryUsage();
-    
+
     return {
       memoryUsage,
       platform: Platform.OS,
@@ -327,7 +327,7 @@ class PerformanceService {
     return function (target: any, propertyKey: string, descriptor: PropertyDescriptor) {
       const originalMethod = descriptor.value;
       const metricName = name || `${target.constructor.name}.${propertyKey}`;
-      
+
       descriptor.value = async function (...args: any[]) {
         const performanceService = PerformanceService.getInstance();
         return performanceService.measureFunction(
@@ -336,7 +336,7 @@ class PerformanceService {
           { args: args.length }
         );
       };
-      
+
       return descriptor;
     };
   }
@@ -344,10 +344,10 @@ class PerformanceService {
   // React Hook for performance measurement
   static usePerformanceMonitor(componentName: string) {
     const performanceService = PerformanceService.getInstance();
-    
+
     const measureRender = () => {
       const startTime = performance.now();
-      
+
       return () => {
         const duration = performance.now() - startTime;
         performanceService.recordMetric({
@@ -359,7 +359,7 @@ class PerformanceService {
         });
       };
     };
-    
+
     return { measureRender };
   }
 }

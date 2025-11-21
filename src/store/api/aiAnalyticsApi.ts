@@ -1,5 +1,6 @@
 import { createApi, fakeBaseQuery } from '@reduxjs/toolkit/query/react';
 import LocalDataService from '@/services/localDataService';
+import { AIInsight } from '@/types/insights';
 
 export interface CashFlowPrediction {
   period: string; // YYYY-MM
@@ -108,20 +109,7 @@ export interface SpendingPattern {
   };
 }
 
-export interface AIInsight {
-  id: string;
-  type: 'prediction' | 'anomaly' | 'recommendation' | 'pattern' | 'trend';
-  title: string;
-  description: string;
-  data: any;
-  confidence: number;
-  priority: 'low' | 'medium' | 'high';
-  category: string;
-  isRead: boolean;
-  isActioned: boolean;
-  createdAt: string;
-  expiresAt?: string;
-}
+// AIInsight is imported from @/types/insights
 
 export const aiAnalyticsApi = createApi({
   reducerPath: 'aiAnalyticsApi',
@@ -372,7 +360,7 @@ export const aiAnalyticsApi = createApi({
           let filtered = data;
           if (params.type) filtered = filtered.filter(i => i.type === params.type);
           if (params.isRead !== undefined) filtered = filtered.filter(i => i.isRead === params.isRead);
-          if (params.priority) filtered = filtered.filter(i => i.priority === params.priority);
+          if (params.priority) filtered = filtered.filter(i => i.impact === params.priority);
           if (params.limit) filtered = filtered.slice(0, params.limit);
           return { data: filtered };
         } catch (error) {

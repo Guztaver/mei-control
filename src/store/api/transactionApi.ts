@@ -6,22 +6,25 @@ const localDataService = LocalDataService.getInstance();
 
 export const transactionApi = apiSlice.injectEndpoints({
   endpoints: (builder) => ({
-    getTransactions: builder.query<Transaction[], { 
-      type?: 'income' | 'expense'; 
-      category?: string; 
-      startDate?: string; 
-      endDate?: string; 
+    getTransactions: builder.query<Transaction[], {
+      type?: 'income' | 'expense';
+      category?: string;
+      paymentMethod?: string;
+      startDate?: string;
+      endDate?: string;
+      minAmount?: number;
+      maxAmount?: number;
     }>({
       queryFn: async (params) => {
         try {
           const transactions = await localDataService.getTransactions(params);
           return { data: transactions };
         } catch (error) {
-          return { 
-            error: { 
-              status: 500, 
-              data: { message: 'Failed to get transactions' } 
-            } 
+          return {
+            error: {
+              status: 500,
+              data: { message: 'Failed to get transactions' }
+            }
           };
         }
       },
@@ -33,20 +36,20 @@ export const transactionApi = apiSlice.injectEndpoints({
         try {
           const transaction = await localDataService.getTransaction(id);
           if (!transaction) {
-            return { 
-              error: { 
-                status: 404, 
-                data: { message: 'Transaction not found' } 
-              } 
+            return {
+              error: {
+                status: 404,
+                data: { message: 'Transaction not found' }
+              }
             };
           }
           return { data: transaction };
         } catch (error) {
-          return { 
-            error: { 
-              status: 500, 
-              data: { message: 'Failed to get transaction' } 
-            } 
+          return {
+            error: {
+              status: 500,
+              data: { message: 'Failed to get transaction' }
+            }
           };
         }
       },
@@ -58,11 +61,11 @@ export const transactionApi = apiSlice.injectEndpoints({
           const transaction = await localDataService.createTransaction(data);
           return { data: transaction };
         } catch (error) {
-          return { 
-            error: { 
-              status: 400, 
-              data: { message: 'Failed to create transaction' } 
-            } 
+          return {
+            error: {
+              status: 400,
+              data: { message: 'Failed to create transaction' }
+            }
           };
         }
       },
@@ -74,11 +77,11 @@ export const transactionApi = apiSlice.injectEndpoints({
           const transaction = await localDataService.updateTransaction(id, data);
           return { data: transaction };
         } catch (error: any) {
-          return { 
-            error: { 
-              status: error.message.includes('not found') ? 404 : 400, 
-              data: { message: 'Failed to update transaction' } 
-            } 
+          return {
+            error: {
+              status: error.message.includes('not found') ? 404 : 400,
+              data: { message: 'Failed to update transaction' }
+            }
           };
         }
       },
@@ -90,30 +93,30 @@ export const transactionApi = apiSlice.injectEndpoints({
           await localDataService.deleteTransaction(id);
           return { data: undefined };
         } catch (error) {
-          return { 
-            error: { 
-              status: 500, 
-              data: { message: 'Failed to delete transaction' } 
-            } 
+          return {
+            error: {
+              status: 500,
+              data: { message: 'Failed to delete transaction' }
+            }
           };
         }
       },
       invalidatesTags: ['Transaction'],
     }),
-    getTransactionSummary: builder.query<TransactionSummary, { 
-      startDate?: string; 
-      endDate?: string; 
+    getTransactionSummary: builder.query<TransactionSummary, {
+      startDate?: string;
+      endDate?: string;
     }>({
       queryFn: async (params) => {
         try {
           const summary = await localDataService.getTransactionSummary(params);
           return { data: summary };
         } catch (error) {
-          return { 
-            error: { 
-              status: 500, 
-              data: { message: 'Failed to get transaction summary' } 
-            } 
+          return {
+            error: {
+              status: 500,
+              data: { message: 'Failed to get transaction summary' }
+            }
           };
         }
       },

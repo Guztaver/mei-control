@@ -121,7 +121,7 @@ class OfflineService {
 
     try {
       const itemsToSync = [...this.queue];
-      
+
       for (const item of itemsToSync) {
         try {
           await this.syncItem(item);
@@ -129,11 +129,11 @@ class OfflineService {
           result.syncedItems++;
         } catch (error) {
           item.retryCount++;
-          
+
           if (item.retryCount >= item.maxRetries) {
             await this.removeFromQueue(item.id);
             result.failedItems++;
-            result.errors.push(`Failed to sync ${item.type} ${item.endpoint}: ${error.message}`);
+            result.errors.push(`Failed to sync ${item.type} ${item.endpoint}: ${(error as Error).message}`);
           } else {
             result.errors.push(`Retry ${item.retryCount}/${item.maxRetries} for ${item.type} ${item.endpoint}`);
           }
@@ -143,7 +143,7 @@ class OfflineService {
       await this.saveQueue();
     } catch (error) {
       result.success = false;
-      result.errors.push(`Sync failed: ${error.message}`);
+      result.errors.push(`Sync failed: ${(error as Error).message}`);
     } finally {
       this.isSyncing = false;
       this.notifySyncListeners(result);
@@ -218,7 +218,7 @@ class OfflineService {
     isSyncing: boolean;
     oldestItem: number | null;
   } {
-    const oldestItem = this.queue.length > 0 
+    const oldestItem = this.queue.length > 0
       ? Math.min(...this.queue.map(item => item.timestamp))
       : null;
 
@@ -301,7 +301,7 @@ class OfflineService {
   // Retry failed items
   async retryFailedItems(): Promise<SyncResult> {
     const failedItems = this.queue.filter(item => item.retryCount > 0);
-    
+
     // Reset retry count for failed items
     failedItems.forEach(item => {
       item.retryCount = 0;
@@ -352,7 +352,7 @@ class OfflineService {
   // Clean old queue items (older than 7 days)
   async cleanOldItems(): Promise<void> {
     const sevenDaysAgo = Date.now() - (7 * 24 * 60 * 60 * 1000);
-    
+
     this.queue = this.queue.filter(item => item.timestamp > sevenDaysAgo);
     await this.saveQueue();
   }

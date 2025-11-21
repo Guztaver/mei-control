@@ -15,7 +15,7 @@ interface Props {
   dismissText?: string;
   showRetryButton?: boolean;
   showDismissButton?: boolean;
-  icon?: string;
+  icon?: keyof typeof MaterialIcons.glyphMap;
   type?: 'error' | 'network' | 'empty' | 'custom';
 }
 
@@ -55,9 +55,9 @@ export const RetryComponent: React.FC<Props> = ({
     }
   };
 
-  const getDefaultIcon = (): string => {
+  const getDefaultIcon = (): keyof typeof MaterialIcons.glyphMap => {
     if (icon) return icon;
-    
+
     switch (type) {
       case 'network':
         return 'wifi-off';
@@ -95,11 +95,11 @@ export const RetryComponent: React.FC<Props> = ({
           color={iconColor}
           style={styles.icon}
         />
-        
+
         <Text style={styles.title}>{displayTitle}</Text>
-        
+
         <Text style={styles.message}>{displayMessage}</Text>
-        
+
         <View style={styles.buttonContainer}>
           {showRetryButton && onRetry && (
             <Button
@@ -109,7 +109,7 @@ export const RetryComponent: React.FC<Props> = ({
               style={styles.retryButton}
             />
           )}
-          
+
           {showDismissButton && onDismiss && (
             <TouchableOpacity
               style={styles.dismissButton}
@@ -135,7 +135,7 @@ export const NetworkError: React.FC<Omit<Props, 'type' | 'icon'>> = (props) => (
   />
 );
 
-export const EmptyState: React.FC<Omit<Props, 'type' | 'icon' | 'showRetryButton'>> = (props) => (
+export const EmptyState: React.FC<Omit<Props, 'type' | 'showRetryButton'>> = (props) => (
   <RetryComponent
     type="empty"
     showRetryButton={false}

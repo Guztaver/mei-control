@@ -1,5 +1,6 @@
 import React from 'react';
-import { View, render, RenderOptions } from '@testing-library/react-native';
+import { View } from 'react-native';
+import { render, RenderOptions } from '@testing-library/react-native';
 import { Provider } from 'react-redux';
 import { NavigationContainer } from '@react-navigation/native';
 import { store } from '@/store';
@@ -10,9 +11,9 @@ interface CustomRenderOptions extends Omit<RenderOptions, 'wrapper'> {
   navigation?: any;
 }
 
-const AllTheProviders: React.FC<{ children: React.ReactNode; initialState?: any }> = ({ 
-  children, 
-  initialState 
+const AllTheProviders: React.FC<{ children: React.ReactNode; initialState?: any }> = ({
+  children,
+  initialState
 }) => {
   return (
     <Provider store={store}>

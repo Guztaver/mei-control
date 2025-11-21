@@ -89,7 +89,7 @@ class OptimizedApiService {
             value: duration,
             unit: 'ms',
             timestamp: Date.now(),
-            context: { 
+            context: {
               endpoint: args.url,
               method: args.method || 'GET',
               success: true,
@@ -116,7 +116,7 @@ class OptimizedApiService {
             value: duration,
             unit: 'ms',
             timestamp: Date.now(),
-            context: { 
+            context: {
               endpoint: args.url,
               method: args.method || 'GET',
               success: false,
@@ -149,20 +149,20 @@ class OptimizedApiService {
     for (let attempt = 1; attempt <= attempts; attempt++) {
       try {
         const result = await baseQuery(args, api, extraOptions);
-        
+
         if (result.error) {
           throw result.error;
         }
-        
+
         return result;
       } catch (error) {
         lastError = error;
-        
+
         // Don't retry on client errors (4xx)
         if (this.isClientError(error)) {
           throw error;
         }
-        
+
         // Retry on server errors (5xx) and network errors
         if (attempt < attempts) {
           await this.delay(delay * attempt); // Exponential backoff
@@ -182,7 +182,7 @@ class OptimizedApiService {
       params: args.params,
       body: args.body,
     };
-    
+
     return btoa(JSON.stringify(keyData)).replace(/[^a-zA-Z0-9]/g, '');
   }
 
@@ -230,12 +230,12 @@ class OptimizedApiService {
         try {
           const data = await request();
           results.set(key, data);
-          
+
           // Cache the result
           if (cacheExpiry) {
             await this.cacheService.set(key, data, { expiry: cacheExpiry });
           }
-          
+
           return { key, data, success: true };
         } catch (error) {
           console.error(`Batch request failed for ${key}:`, error);
@@ -251,10 +251,10 @@ class OptimizedApiService {
 
   // Preload data for better UX
   async preloadData<T>(keys: string[], fetcher: (key: string) => Promise<T>): Promise<void> {
-    const promises = keys.map(key => 
+    const promises = keys.map(key =>
       this.cacheService.preload(key, () => fetcher(key))
     );
-    
+
     await Promise.all(promises);
   }
 
@@ -262,7 +262,7 @@ class OptimizedApiService {
   async invalidateCache(pattern: string): Promise<void> {
     const stats = await this.cacheService.getPersistentCacheStats();
     const keysToInvalidate = stats.keys.filter(key => key.includes(pattern));
-    
+
     const promises = keysToInvalidate.map(key => this.cacheService.remove(key));
     await Promise.all(promises);
   }
@@ -273,15 +273,16 @@ class OptimizedApiService {
     persistentSize: number;
     hitRate: number;
   }> {
-    const memoryStats = this.performanceService.getMemoryCacheStats();
+    const memorySize = await this.performanceService.getMemoryUsage();
+    const memoryStats = { size: memorySize };
     const persistentStats = await this.cacheService.getPersistentCacheStats();
-    
+
     const hitMetrics = this.performanceService.getMetrics('cache_hit');
     const missMetrics = this.performanceService.getMetrics('cache_miss');
-    
+
     const totalRequests = hitMetrics.length + missMetrics.length;
     const hitRate = totalRequests > 0 ? (hitMetrics.length / totalRequests) * 100 : 0;
-    
+
     return {
       memorySize: memoryStats.size,
       persistentSize: persistentStats.size,
@@ -293,15 +294,15 @@ class OptimizedApiService {
   async optimizeCache(): Promise<void> {
     // Clean expired items
     await this.cacheService.cleanExpired();
-    
+
     // Get cache statistics
     const stats = await this.getCacheStats();
-    
+
     // If hit rate is low, consider increasing cache expiry
     if (stats.hitRate < 50) {
       console.warn('Low cache hit rate detected. Consider increasing cache expiry.');
     }
-    
+
     // If cache is too large, clean old items
     if (stats.persistentSize > 500) {
       console.warn('Large cache size detected. Consider cleaning old items.');

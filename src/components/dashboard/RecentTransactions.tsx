@@ -60,7 +60,7 @@ export const RecentTransactions: React.FC<RecentTransactionsProps> = ({
           </TouchableOpacity>
         )}
       </View>
-      
+
       {(!transactions || transactions.length === 0) ? (
         <View style={styles.emptyContainer}>
           <Text style={styles.emptyText}>Nenhuma transação ainda</Text>
@@ -74,6 +74,7 @@ export const RecentTransactions: React.FC<RecentTransactionsProps> = ({
           renderItem={renderTransaction}
           keyExtractor={(item) => item.id}
           showsVerticalScrollIndicator={false}
+          scrollEnabled={false}
           ItemSeparatorComponent={() => <View style={styles.separator} />}
         />
       )}
