@@ -6,10 +6,18 @@ import { NFE, NFEConfig, NFETemplate } from '@/types/nfe';
 // import { AIInsight } from '@/types/insights';
 import { Budget, FinancialGoal, BudgetAlert, BudgetAnalytics } from '@/types/budget';
 import { TransactionCategory, TransactionRule, CategorizationResult } from '@/store/api/categorizationApi';
-import { CashFlowPrediction, ExpenseAnomaly, RevenueForecast, SmartRecommendation, FinancialHealthScore, SpendingPattern } from '@/store/api/aiAnalyticsApi';
+import {
+  CashFlowPrediction,
+  ExpenseAnomaly,
+  RevenueForecast,
+  SmartRecommendation,
+  FinancialHealthScore,
+  SpendingPattern
+} from '@/types/analytics';
 import { AIInsight } from '@/types/insights';
 import { RecurringInvoiceTemplate, AdvancedInvoice, InvoiceAnalytics } from '@/store/api/advancedInvoiceApi';
 import { BankAccount, BankTransaction, BankSync, TransferRequest, BankAnalytics } from '@/store/api/bankIntegrationApi';
+import AIInsightsService from './aiInsightsService';
 
 // Base interfaces for local storage
 interface StoredEntity {
@@ -389,8 +397,12 @@ class LocalDataService {
 
   async getPixLimits(): Promise<any> {
     return {
-      daily: { max: 5000, used: 0 },
-      nightly: { max: 1000, used: 0 },
+      dailyLimit: 5000,
+      monthlyLimit: 50000,
+      dailyUsed: 0,
+      monthlyUsed: 0,
+      remainingDaily: 5000,
+      remainingMonthly: 50000,
     };
   }
 
@@ -865,96 +877,86 @@ class LocalDataService {
 
   // AI Analytics Methods
   async getCashFlowPredictions(params: any): Promise<CashFlowPrediction[]> {
-    return [];
+    const transactions = await this.getTransactions();
+    return AIInsightsService.getInstance().generateCashFlowPredictions(
+      transactions,
+      params.startDate,
+      params.endDate
+    );
   }
 
   async generateCashFlowPrediction(params: any): Promise<CashFlowPrediction> {
-    return {
-      period: params.period,
-      predictedIncome: 5000,
-      predictedExpenses: 3000,
-      predictedNetCashFlow: 2000,
-      confidence: 0.85,
-      factors: ['Seasonality', 'Trend'],
-      modelVersion: '1.0',
-      generatedAt: this.now(),
-    };
+    // For now, just return the first prediction from the list
+    const predictions = await this.getCashFlowPredictions({
+      startDate: params.period,
+      endDate: params.period
+    });
+    return predictions[0];
   }
 
   async getExpenseAnomalies(params: any): Promise<ExpenseAnomaly[]> {
-    return [];
+    const transactions = await this.getTransactions();
+    return AIInsightsService.getInstance().generateExpenseAnomalies(transactions);
   }
 
   async detectAnomalies(params: any): Promise<ExpenseAnomaly[]> {
-    return [];
+    return this.getExpenseAnomalies(params);
   }
 
   async reviewAnomaly(params: any): Promise<ExpenseAnomaly> {
+    // Mock implementation
     return {
       id: params.anomalyId,
-      transactionId: 'tx_1',
-      description: 'Mock Anomaly',
-      amount: 1000,
-      category: 'Misc',
-      date: this.now(),
-      anomalyScore: 0.9,
-      anomalyType: 'amount',
-      reason: 'Too high',
-      severity: 'high',
       isReviewed: true,
-      createdAt: this.now(),
-    };
+      ...params
+    } as ExpenseAnomaly;
   }
 
   async getRevenueForecasts(params: any): Promise<RevenueForecast[]> {
-    return [];
+    const transactions = await this.getTransactions();
+    return AIInsightsService.getInstance().generateRevenueForecasts(
+      transactions,
+      params.startDate,
+      params.endDate
+    );
   }
 
   async generateRevenueForecast(params: any): Promise<RevenueForecast> {
-    return {
-      period: '2025',
-      forecastAmount: 100000,
-      confidenceInterval: { lower: 90000, upper: 110000 },
-      growthRate: 0.1,
-      seasonalityFactor: 1.2,
-      keyDrivers: [],
-      accuracy: 0.9,
-      generatedAt: this.now(),
-    };
+    const forecasts = await this.getRevenueForecasts({
+      startDate: new Date().toISOString(),
+      endDate: new Date().toISOString()
+    });
+    return forecasts[0];
   }
 
   async getRecommendations(params: any): Promise<SmartRecommendation[]> {
-    return [];
+    const transactions = await this.getTransactions();
+    return AIInsightsService.getInstance().generateRecommendations(transactions);
   }
 
   async generateRecommendations(params: any): Promise<SmartRecommendation[]> {
-    return [];
+    return this.getRecommendations(params);
   }
 
   async implementRecommendation(params: any): Promise<SmartRecommendation> {
     return {
       id: params.recommendationId,
-      type: 'cost_saving',
-      title: 'Mock Recommendation',
-      description: 'Save money',
-      impact: { timeToImplement: '1h', effort: 'low' },
-      actionSteps: [],
-      priority: 'medium',
-      category: 'General',
       isImplemented: true,
-      createdAt: this.now(),
-    };
+      implementationDate: new Date().toISOString(),
+      ...params
+    } as SmartRecommendation;
   }
 
   async getFinancialHealthScore(params: any): Promise<FinancialHealthScore> {
-    return {
-      overall: 85,
-      components: { cashFlow: 80, profitability: 90, liquidity: 85, growth: 70, efficiency: 80 },
-      trends: { direction: 'improving', change: 5, period: 'last_month' },
-      benchmarks: { industry: 75, region: 70, businessSize: 75 },
-      recommendations: [],
-      calculatedAt: this.now(),
-    };
+    const transactions = await this.getTransactions();
+    const pixTransactions = await this.getPixTransactions();
+    const nfes = await this.getNFEs();
+
+    return AIInsightsService.getInstance().generateFinancialHealth(
+      transactions,
+      pixTransactions,
+      nfes
+    );
   }
 
   async calculateFinancialHealth(params: any): Promise<FinancialHealthScore> {
@@ -962,11 +964,12 @@ class LocalDataService {
   }
 
   async getSpendingPatterns(params: any): Promise<SpendingPattern[]> {
-    return [];
+    const transactions = await this.getTransactions();
+    return AIInsightsService.getInstance().generateSpendingPatterns(transactions);
   }
 
   async analyzeSpendingPatterns(params: any): Promise<SpendingPattern[]> {
-    return [];
+    return this.getSpendingPatterns(params);
   }
 
   async markInsightAsRead(id: string): Promise<AIInsight> {

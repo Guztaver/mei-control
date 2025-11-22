@@ -2,6 +2,8 @@ import { Transaction } from '@/types/transaction';
 import { PixTransaction } from '@/types/pix';
 import { NFE } from '@/types/nfe';
 import { InsightData, AIInsight, FinancialPrediction } from '@/types/insights';
+import OpenAI from 'openai';
+import { AI_API_URL } from '@/config/api';
 
 // AIInsight is imported from @/types/insights
 
@@ -79,8 +81,27 @@ export interface TaxOptimization {
   }>;
 }
 
+import {
+  FinancialHealthScore,
+  CashFlowPrediction,
+  ExpenseAnomaly,
+  RevenueForecast,
+  SmartRecommendation,
+  SpendingPattern
+} from '@/types/analytics';
+
 class AIInsightsService {
   private static instance: AIInsightsService;
+  private openai: OpenAI;
+  private readonly API_URL = AI_API_URL;
+
+  private constructor() {
+    this.openai = new OpenAI({
+      apiKey: 'dummy-key', // Local server doesn't need a real key
+      baseURL: this.API_URL,
+      dangerouslyAllowBrowser: true // Required for React Native/Web
+    });
+  }
 
   static getInstance(): AIInsightsService {
     if (!AIInsightsService.instance) {
@@ -89,12 +110,123 @@ class AIInsightsService {
     return AIInsightsService.instance;
   }
 
+  private cleanJSONResponse(content: string): string {
+    try {
+      // Remove markdown code blocks
+      let clean = content.replace(/```json/g, '').replace(/```/g, '');
+
+      // Find the first '{' or '['
+      const firstBrace = clean.indexOf('{');
+      const firstBracket = clean.indexOf('[');
+
+      let start = -1;
+      if (firstBrace !== -1 && firstBracket !== -1) {
+        start = Math.min(firstBrace, firstBracket);
+      } else if (firstBrace !== -1) {
+        start = firstBrace;
+      } else {
+        start = firstBracket;
+      }
+
+      // Find the last '}' or ']'
+      const lastBrace = clean.lastIndexOf('}');
+      const lastBracket = clean.lastIndexOf(']');
+
+      let end = -1;
+      if (lastBrace !== -1 && lastBracket !== -1) {
+        end = Math.max(lastBrace, lastBracket);
+      } else if (lastBrace !== -1) {
+        end = lastBrace;
+      } else {
+        end = lastBracket;
+      }
+
+      if (start !== -1 && end !== -1) {
+        clean = clean.substring(start, end + 1);
+      }
+
+      return clean.trim();
+    } catch (e) {
+      console.error('Error cleaning JSON response:', e);
+      return content;
+    }
+  }
+
   // Generate insights based on transaction data
   async generateInsights(
     transactions: Transaction[],
     pixTransactions: PixTransaction[],
     nfes: NFE[]
   ): Promise<AIInsight[]> {
+    try {
+      // Prepare data summary for AI
+      const revenueTransactions = transactions.filter(t => t.type === 'income');
+      const expenseTransactions = transactions.filter(t => t.type === 'expense');
+
+      const totalRevenue = revenueTransactions.reduce((sum, t) => sum + t.amount, 0) +
+        pixTransactions.filter(t => t.status === 'completed').reduce((sum, t) => sum + t.amount, 0);
+
+      const totalExpenses = expenseTransactions.reduce((sum, t) => sum + t.amount, 0);
+      const currentBalance = totalRevenue - totalExpenses;
+
+      const recentTransactions = transactions
+        .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())
+        .slice(0, 15)
+        .map(t => `- ${t.date}: ${t.description} (${t.type === 'income' ? '+' : '-'}R$ ${t.amount.toFixed(2)})`);
+
+      const prompt = `
+        Analise os dados financeiros abaixo e gere 5 insights estratégicos para o negócio (MEI).
+        
+        Resumo:
+        - Receita Total: R$ ${totalRevenue.toFixed(2)}
+        - Despesa Total: R$ ${totalExpenses.toFixed(2)}
+        - Saldo: R$ ${currentBalance.toFixed(2)}
+        - Total Transações PIX: ${pixTransactions.length}
+        - Total NFEs: ${nfes.length}
+        
+        Últimas Transações:
+        ${recentTransactions.join('\n')}
+        
+        Retorne APENAS um JSON válido com a seguinte estrutura (sem markdown, sem explicações):
+        [
+          {
+            "id": "unique_id",
+            "type": "revenue" | "expense" | "cash_flow" | "tax" | "efficiency",
+            "title": "Título curto e direto",
+            "description": "Explicação detalhada do insight",
+            "impact": "high" | "medium" | "low",
+            "confidence": 80-100,
+            "actionable": true,
+            "suggestedActions": ["ação 1", "ação 2"]
+          }
+        ]
+      `;
+
+      const completion = await this.openai.chat.completions.create({
+        messages: [{ role: 'user', content: prompt }],
+        model: 'gpt-3.5-turbo', // Model name might depend on the local server, using standard one
+      });
+
+      const content = completion.choices[0]?.message?.content;
+
+      if (content) {
+        // Clean up content using helper
+        const jsonStr = this.cleanJSONResponse(content);
+        const aiInsights = JSON.parse(jsonStr);
+
+        // Add timestamps and ensure types
+        return aiInsights.map((insight: any) => ({
+          ...insight,
+          id: insight.id || `ai-${Date.now()}-${Math.random()}`,
+          createdAt: new Date().toISOString(),
+          confidence: insight.confidence || 85
+        }));
+      }
+    } catch (error) {
+      console.error('Error generating AI insights, falling back to rules:', error);
+    }
+
+    // Fallback to rule-based insights
     const insights: AIInsight[] = [];
 
     // Revenue insights
@@ -554,6 +686,291 @@ class AIInsightsService {
 
     return { slope, intercept };
   }
+
+  // Generate financial health score
+  async generateFinancialHealth(
+    transactions: Transaction[],
+    pixTransactions: PixTransaction[],
+    nfes: NFE[]
+  ): Promise<FinancialHealthScore> {
+    try {
+      // Prepare data summary for AI
+      const revenueTransactions = transactions.filter(t => t.type === 'income');
+      const expenseTransactions = transactions.filter(t => t.type === 'expense');
+
+      const totalRevenue = revenueTransactions.reduce((sum, t) => sum + t.amount, 0) +
+        pixTransactions.filter(t => t.status === 'completed').reduce((sum, t) => sum + t.amount, 0);
+
+      const totalExpenses = expenseTransactions.reduce((sum, t) => sum + t.amount, 0);
+      const currentBalance = totalRevenue - totalExpenses;
+      const profitMargin = totalRevenue > 0 ? ((totalRevenue - totalExpenses) / totalRevenue) * 100 : 0;
+
+      const prompt = `
+        Analise a saúde financeira deste MEI e gere uma pontuação de saúde financeira.
+        
+        Resumo:
+        - Receita Total: R$ ${totalRevenue.toFixed(2)}
+        - Despesa Total: R$ ${totalExpenses.toFixed(2)}
+        - Saldo: R$ ${currentBalance.toFixed(2)}
+        - Margem de Lucro: ${profitMargin.toFixed(1)}%
+        - Total Transações PIX: ${pixTransactions.length}
+        - Total NFEs: ${nfes.length}
+        
+        Retorne APENAS um JSON válido com a seguinte estrutura (sem markdown):
+        {
+          "overall": number (0-100),
+          "components": {
+            "cashFlow": number (0-100),
+            "profitability": number (0-100),
+            "liquidity": number (0-100),
+            "growth": number (0-100),
+            "efficiency": number (0-100)
+          },
+          "trends": {
+            "direction": "improving" | "stable" | "declining",
+            "change": number (percentage),
+            "period": "last_month"
+          },
+          "benchmarks": {
+            "industry": number (0-100),
+            "region": number (0-100),
+            "businessSize": number (0-100)
+          },
+          "recommendations": ["rec1", "rec2"]
+        }
+      `;
+
+      const completion = await this.openai.chat.completions.create({
+        messages: [{ role: 'user', content: prompt }],
+        model: 'gpt-3.5-turbo',
+      });
+
+      const content = completion.choices[0]?.message?.content;
+
+      if (content) {
+        const jsonStr = this.cleanJSONResponse(content);
+        const healthScore = JSON.parse(jsonStr);
+
+        return {
+          ...healthScore,
+          calculatedAt: new Date().toISOString()
+        };
+      }
+    } catch (error) {
+      console.error('Error generating financial health, falling back to mock:', error);
+    }
+
+    // Fallback to mock data
+    return {
+      overall: 85,
+      components: { cashFlow: 80, profitability: 90, liquidity: 85, growth: 70, efficiency: 80 },
+      trends: { direction: 'improving', change: 5, period: 'last_month' },
+      benchmarks: { industry: 75, region: 70, businessSize: 75 },
+      recommendations: ['Mantenha o controle de despesas', 'Busque diversificar receitas'],
+      calculatedAt: new Date().toISOString(),
+    };
+  }
+
+  // Generate Cash Flow Predictions
+  async generateCashFlowPredictions(
+    transactions: Transaction[],
+    startDate: string,
+    endDate: string
+  ): Promise<CashFlowPrediction[]> {
+    try {
+      const prompt = `
+        Analise as transações e gere uma previsão de fluxo de caixa mensal.
+        Período: ${startDate} a ${endDate}
+        
+        Transações recentes: ${JSON.stringify(transactions.slice(0, 20).map(t => ({ d: t.date, a: t.amount, type: t.type })))}
+        
+        Retorne APENAS um JSON array com objetos CashFlowPrediction:
+        [{
+          "period": "YYYY-MM",
+          "predictedIncome": number,
+          "predictedExpenses": number,
+          "predictedNetCashFlow": number,
+          "confidence": number (0-1),
+          "factors": ["factor1"],
+          "modelVersion": "v1",
+          "generatedAt": "${new Date().toISOString()}"
+        }]
+      `;
+
+      const completion = await this.openai.chat.completions.create({
+        messages: [{ role: 'user', content: prompt }],
+        model: 'gpt-3.5-turbo',
+      });
+
+      const content = completion.choices[0]?.message?.content;
+      if (content) {
+        const jsonStr = this.cleanJSONResponse(content);
+        return JSON.parse(jsonStr);
+      }
+    } catch (error) {
+      console.error('Error generating cash flow predictions:', error);
+    }
+    return [];
+  }
+
+  // Generate Expense Anomalies
+  async generateExpenseAnomalies(
+    transactions: Transaction[]
+  ): Promise<ExpenseAnomaly[]> {
+    try {
+      const prompt = `
+        Identifique anomalias nas despesas recentes.
+        Transações: ${JSON.stringify(transactions.slice(0, 50).map(t => ({ id: t.id, d: t.date, a: t.amount, c: t.category, desc: t.description })))}
+        
+        Retorne APENAS um JSON array com objetos ExpenseAnomaly:
+        [{
+          "id": "uuid",
+          "transactionId": "id",
+          "description": "string",
+          "amount": number,
+          "category": "string",
+          "date": "YYYY-MM-DD",
+          "anomalyScore": number (0-1),
+          "anomalyType": "amount" | "frequency" | "category" | "timing",
+          "reason": "string",
+          "severity": "low" | "medium" | "high",
+          "isReviewed": false,
+          "createdAt": "${new Date().toISOString()}"
+        }]
+      `;
+
+      const completion = await this.openai.chat.completions.create({
+        messages: [{ role: 'user', content: prompt }],
+        model: 'gpt-3.5-turbo',
+      });
+
+      const content = completion.choices[0]?.message?.content;
+      if (content) {
+        const jsonStr = this.cleanJSONResponse(content);
+        return JSON.parse(jsonStr);
+      }
+    } catch (error) {
+      console.error('Error generating anomalies:', error);
+    }
+    return [];
+  }
+
+  // Generate Revenue Forecasts
+  async generateRevenueForecasts(
+    transactions: Transaction[],
+    startDate: string,
+    endDate: string
+  ): Promise<RevenueForecast[]> {
+    try {
+      const prompt = `
+        Gere uma previsão de receita baseada no histórico.
+        Período: ${startDate} a ${endDate}
+        
+        Retorne APENAS um JSON array com objetos RevenueForecast:
+        [{
+          "period": "YYYY-MM",
+          "forecastAmount": number,
+          "confidenceInterval": { "lower": number, "upper": number },
+          "growthRate": number,
+          "seasonalityFactor": number,
+          "keyDrivers": [{ "factor": "string", "impact": number, "description": "string" }],
+          "accuracy": number,
+          "generatedAt": "${new Date().toISOString()}"
+        }]
+      `;
+
+      const completion = await this.openai.chat.completions.create({
+        messages: [{ role: 'user', content: prompt }],
+        model: 'gpt-3.5-turbo',
+      });
+
+      const content = completion.choices[0]?.message?.content;
+      if (content) {
+        const jsonStr = this.cleanJSONResponse(content);
+        return JSON.parse(jsonStr);
+      }
+    } catch (error) {
+      console.error('Error generating revenue forecasts:', error);
+    }
+    return [];
+  }
+
+  // Generate Recommendations
+  async generateRecommendations(
+    transactions: Transaction[]
+  ): Promise<SmartRecommendation[]> {
+    try {
+      const prompt = `
+        Gere recomendações inteligentes para melhorar a saúde financeira.
+        
+        Retorne APENAS um JSON array com objetos SmartRecommendation:
+        [{
+          "id": "uuid",
+          "type": "cost_saving" | "revenue_optimization" | "tax_optimization" | "cash_flow" | "investment",
+          "title": "string",
+          "description": "string",
+          "impact": { "potentialSavings": number, "timeToImplement": "string", "effort": "low" | "medium" | "high" },
+          "actionSteps": ["step1"],
+          "priority": "low" | "medium" | "high",
+          "category": "string",
+          "isImplemented": false,
+          "createdAt": "${new Date().toISOString()}"
+        }]
+      `;
+
+      const completion = await this.openai.chat.completions.create({
+        messages: [{ role: 'user', content: prompt }],
+        model: 'gpt-3.5-turbo',
+      });
+
+      const content = completion.choices[0]?.message?.content;
+      if (content) {
+        const jsonStr = this.cleanJSONResponse(content);
+        return JSON.parse(jsonStr);
+      }
+    } catch (error) {
+      console.error('Error generating recommendations:', error);
+    }
+    return [];
+  }
+
+  // Generate Spending Patterns
+  async generateSpendingPatterns(
+    transactions: Transaction[]
+  ): Promise<SpendingPattern[]> {
+    try {
+      const prompt = `
+        Analise os padrões de gastos por categoria.
+        Transações: ${JSON.stringify(transactions.slice(0, 50).map(t => ({ a: t.amount, c: t.category })))}
+        
+        Retorne APENAS um JSON array com objetos SpendingPattern:
+        [{
+          "category": "string",
+          "amount": number,
+          "percentage": number,
+          "trend": "increasing" | "decreasing" | "stable",
+          "trendPercentage": number,
+          "seasonality": { "hasSeasonality": boolean, "peakMonths": [], "lowMonths": [] },
+          "predictions": { "nextMonth": number, "nextQuarter": number, "confidence": number }
+        }]
+      `;
+
+      const completion = await this.openai.chat.completions.create({
+        messages: [{ role: 'user', content: prompt }],
+        model: 'gpt-3.5-turbo',
+      });
+
+      const content = completion.choices[0]?.message?.content;
+      if (content) {
+        const jsonStr = this.cleanJSONResponse(content);
+        return JSON.parse(jsonStr);
+      }
+    } catch (error) {
+      console.error('Error generating spending patterns:', error);
+    }
+    return [];
+  }
+
   // Generate dashboard data
   async generateDashboardData(
     transactions: Transaction[],

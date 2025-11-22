@@ -42,8 +42,8 @@ import {
   SmartRecommendation,
   FinancialHealthScore,
   SpendingPattern,
-  AIInsight,
-} from '@/store/api/aiAnalyticsApi';
+} from '@/types/analytics';
+import { AIInsight } from '@/types/insights';
 
 type AIAnalyticsNavigationProp = NativeStackNavigationProp<any>;
 
@@ -59,7 +59,7 @@ export const AIAnalyticsScreen: React.FC = () => {
   const getDateRange = () => {
     const endDate = new Date();
     const startDate = new Date();
-    
+
     switch (selectedPeriod) {
       case '3months':
         startDate.setMonth(startDate.getMonth() - 3);
@@ -71,7 +71,7 @@ export const AIAnalyticsScreen: React.FC = () => {
         startDate.setFullYear(startDate.getFullYear() - 1);
         break;
     }
-    
+
     return {
       startDate: startDate.toISOString().split('T')[0],
       endDate: endDate.toISOString().split('T')[0],
@@ -126,8 +126,8 @@ export const AIAnalyticsScreen: React.FC = () => {
   const [markInsightAsRead] = useMarkInsightAsReadMutation();
   const [implementRecommendation] = useImplementRecommendationMutation();
 
-  const isLoading = predictionsLoading || anomaliesLoading || forecastsLoading || 
-                  recommendationsLoading || healthLoading || patternsLoading || insightsLoading;
+  const isLoading = predictionsLoading || anomaliesLoading || forecastsLoading ||
+    recommendationsLoading || healthLoading || patternsLoading || insightsLoading;
 
   const handleRefresh = async () => {
     setRefreshing(true);
@@ -151,13 +151,13 @@ export const AIAnalyticsScreen: React.FC = () => {
         console.error('Failed to mark insight as read:', error);
       }
     }
-    
+
     Alert.alert(
       insight.title,
       insight.description,
       [
         { text: 'Fechar', style: 'cancel' },
-        { text: 'Ver Detalhes', onPress: () => {/* Navigate to detail */} },
+        { text: 'Ver Detalhes', onPress: () => {/* Navigate to detail */ } },
       ]
     );
   };
@@ -168,8 +168,8 @@ export const AIAnalyticsScreen: React.FC = () => {
       recommendation.description,
       [
         { text: 'Cancelar', style: 'cancel' },
-        { 
-          text: 'Implementar', 
+        {
+          text: 'Implementar',
           onPress: async () => {
             try {
               await implementRecommendation({
@@ -192,7 +192,7 @@ export const AIAnalyticsScreen: React.FC = () => {
       `${anomaly.description}\n\nValor: ${formatCurrency(anomaly.amount)}\n${anomaly.reason}`,
       [
         { text: 'Ignorar', style: 'cancel' },
-        { text: 'Investigar', onPress: () => {/* Navigate to transaction */} },
+        { text: 'Investigar', onPress: () => {/* Navigate to transaction */ } },
       ]
     );
   };
@@ -278,7 +278,7 @@ export const AIAnalyticsScreen: React.FC = () => {
     }
   };
 
-  if (isLoading && !cashFlowPredictions && !expenseAnomalies && !recommendations) {
+  if (isLoading && !refreshing) {
     return <LoadingSpinner fullScreen text="Carregando análises de IA..." />;
   }
 

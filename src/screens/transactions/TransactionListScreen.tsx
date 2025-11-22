@@ -21,6 +21,7 @@ import { LoadingSpinner } from '@/components/common/LoadingSpinner';
 import { EnhancedLoadingSpinner } from '@/components/common/EnhancedLoadingSpinner';
 import { RetryComponent, NetworkError, EmptyState } from '@/components/common/RetryComponent';
 import { Input } from '@/components/common/Input';
+import { DatePicker } from '@/components/common/DatePicker';
 
 import { useGetTransactionsQuery, useDeleteTransactionMutation } from '@/store/api/transactionApi';
 import { Transaction } from '@/types/transaction';
@@ -390,17 +391,20 @@ export const TransactionListScreen: React.FC<Props> = ({ navigation }) => {
 
           {filters.dateRange === 'custom' && (
             <View style={styles.customDateContainer}>
-              <Input
+              <DatePicker
                 label="Data Inicial"
                 value={filters.customStartDate}
                 onChangeText={(value) => setFilters(prev => ({ ...prev, customStartDate: value }))}
                 placeholder="DD/MM/AAAA"
+                maximumDate={filters.customEndDate ? new Date(filters.customEndDate) : new Date()}
               />
-              <Input
+              <DatePicker
                 label="Data Final"
                 value={filters.customEndDate}
                 onChangeText={(value) => setFilters(prev => ({ ...prev, customEndDate: value }))}
                 placeholder="DD/MM/AAAA"
+                minimumDate={filters.customStartDate ? new Date(filters.customStartDate) : undefined}
+                maximumDate={new Date()}
               />
             </View>
           )}

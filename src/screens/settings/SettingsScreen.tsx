@@ -25,6 +25,7 @@ import {
   resetPreferences,
 } from '@/store/slices/preferencesSlice';
 import { useUpdatePreferencesMutation } from '@/store/api/preferencesApi';
+import LocalDataService from '@/services/localDataService';
 
 export const SettingsScreen: React.FC = () => {
   const dispatch = useDispatch<AppDispatch>();
@@ -73,12 +74,38 @@ export const SettingsScreen: React.FC = () => {
     );
   };
 
-  const SettingItem = ({ 
-    title, 
-    subtitle, 
-    value, 
-    onToggle, 
-    onPress 
+  const handleClearData = () => {
+    Alert.alert(
+      'Limpar Todos os Dados',
+      'Tem certeza que deseja apagar TODOS os dados (transações, notas, etc)? Esta ação não pode ser desfeita.',
+      [
+        { text: 'Cancelar', style: 'cancel' },
+        {
+          text: 'Apagar Tudo',
+          style: 'destructive',
+          onPress: async () => {
+            try {
+              await LocalDataService.getInstance().clearAllData();
+              Alert.alert(
+                'Sucesso',
+                'Todos os dados foram apagados. O aplicativo será reiniciado.',
+                [{ text: 'OK', onPress: () => dispatch(resetPreferences()) }]
+              );
+            } catch (error) {
+              Alert.alert('Erro', 'Não foi possível limpar os dados.');
+            }
+          },
+        },
+      ]
+    );
+  };
+
+  const SettingItem = ({
+    title,
+    subtitle,
+    value,
+    onToggle,
+    onPress
   }: {
     title: string;
     subtitle?: string;
@@ -114,7 +141,7 @@ export const SettingsScreen: React.FC = () => {
       {/* Appearance Settings */}
       <Card style={styles.card}>
         <Text style={styles.cardTitle}>Aparência</Text>
-        
+
         <SettingItem
           title="Tema"
           subtitle="Escolha o tema do aplicativo"
@@ -169,13 +196,13 @@ export const SettingsScreen: React.FC = () => {
       {/* Notification Settings */}
       <Card style={styles.card}>
         <Text style={styles.cardTitle}>Notificações</Text>
-        
+
         <SettingItem
           title="Notificações"
           subtitle="Receber notificações do aplicativo"
           value={preferences.notifications.enabled}
-          onToggle={(value) => handlePreferenceUpdate({ 
-            notifications: { ...preferences.notifications, enabled: value } 
+          onToggle={(value) => handlePreferenceUpdate({
+            notifications: { ...preferences.notifications, enabled: value }
           })}
         />
 
@@ -183,8 +210,8 @@ export const SettingsScreen: React.FC = () => {
           title="Lembretes de Impostos"
           subtitle="Alertas sobre vencimento do DAS"
           value={preferences.notifications.taxReminders}
-          onToggle={(value) => handlePreferenceUpdate({ 
-            notifications: { ...preferences.notifications, taxReminders: value } 
+          onToggle={(value) => handlePreferenceUpdate({
+            notifications: { ...preferences.notifications, taxReminders: value }
           })}
         />
 
@@ -192,8 +219,8 @@ export const SettingsScreen: React.FC = () => {
           title="Alertas de Saldo Baixo"
           subtitle="Avisos quando o saldo estiver baixo"
           value={preferences.notifications.lowBalanceAlerts}
-          onToggle={(value) => handlePreferenceUpdate({ 
-            notifications: { ...preferences.notifications, lowBalanceAlerts: value } 
+          onToggle={(value) => handlePreferenceUpdate({
+            notifications: { ...preferences.notifications, lowBalanceAlerts: value }
           })}
         />
 
@@ -201,8 +228,8 @@ export const SettingsScreen: React.FC = () => {
           title="Relatórios Mensais"
           subtitle="Resumo financeiro mensal"
           value={preferences.notifications.monthlyReports}
-          onToggle={(value) => handlePreferenceUpdate({ 
-            notifications: { ...preferences.notifications, monthlyReports: value } 
+          onToggle={(value) => handlePreferenceUpdate({
+            notifications: { ...preferences.notifications, monthlyReports: value }
           })}
         />
       </Card>
@@ -210,7 +237,7 @@ export const SettingsScreen: React.FC = () => {
       {/* Dashboard Settings */}
       <Card style={styles.card}>
         <Text style={styles.cardTitle}>Dashboard</Text>
-        
+
         <SettingItem
           title="Período Padrão"
           subtitle="Mês"
@@ -219,15 +246,21 @@ export const SettingsScreen: React.FC = () => {
               'Período Padrão',
               'Escolha o período padrão',
               [
-                { text: 'Mês', onPress: () => handlePreferenceUpdate({ 
-                  dashboard: { ...preferences.dashboard, defaultPeriod: 'month' } 
-                })},
-                { text: 'Trimestre', onPress: () => handlePreferenceUpdate({ 
-                  dashboard: { ...preferences.dashboard, defaultPeriod: 'quarter' } 
-                })},
-                { text: 'Ano', onPress: () => handlePreferenceUpdate({ 
-                  dashboard: { ...preferences.dashboard, defaultPeriod: 'year' } 
-                })},
+                {
+                  text: 'Mês', onPress: () => handlePreferenceUpdate({
+                    dashboard: { ...preferences.dashboard, defaultPeriod: 'month' }
+                  })
+                },
+                {
+                  text: 'Trimestre', onPress: () => handlePreferenceUpdate({
+                    dashboard: { ...preferences.dashboard, defaultPeriod: 'quarter' }
+                  })
+                },
+                {
+                  text: 'Ano', onPress: () => handlePreferenceUpdate({
+                    dashboard: { ...preferences.dashboard, defaultPeriod: 'year' }
+                  })
+                },
                 { text: 'Cancelar', style: 'cancel' },
               ]
             );
@@ -238,8 +271,8 @@ export const SettingsScreen: React.FC = () => {
           title="Mostrar Gráficos"
           subtitle="Exibir gráficos no dashboard"
           value={preferences.dashboard.showCharts}
-          onToggle={(value) => handlePreferenceUpdate({ 
-            dashboard: { ...preferences.dashboard, showCharts: value } 
+          onToggle={(value) => handlePreferenceUpdate({
+            dashboard: { ...preferences.dashboard, showCharts: value }
           })}
         />
 
@@ -247,8 +280,8 @@ export const SettingsScreen: React.FC = () => {
           title="Ações Rápidas"
           subtitle="Mostrar botões de ações rápidas"
           value={preferences.dashboard.showQuickActions}
-          onToggle={(value) => handlePreferenceUpdate({ 
-            dashboard: { ...preferences.dashboard, showQuickActions: value } 
+          onToggle={(value) => handlePreferenceUpdate({
+            dashboard: { ...preferences.dashboard, showQuickActions: value }
           })}
         />
       </Card>
@@ -256,7 +289,7 @@ export const SettingsScreen: React.FC = () => {
       {/* Transaction Settings */}
       <Card style={styles.card}>
         <Text style={styles.cardTitle}>Transações</Text>
-        
+
         <SettingItem
           title="Visualização Padrão"
           subtitle="Lista"
@@ -265,12 +298,16 @@ export const SettingsScreen: React.FC = () => {
               'Visualização Padrão',
               'Escolha a visualização',
               [
-                { text: 'Lista', onPress: () => handlePreferenceUpdate({ 
-                  transactions: { ...preferences.transactions, defaultView: 'list' } 
-                })},
-                { text: 'Grade', onPress: () => handlePreferenceUpdate({ 
-                  transactions: { ...preferences.transactions, defaultView: 'grid' } 
-                })},
+                {
+                  text: 'Lista', onPress: () => handlePreferenceUpdate({
+                    transactions: { ...preferences.transactions, defaultView: 'list' }
+                  })
+                },
+                {
+                  text: 'Grade', onPress: () => handlePreferenceUpdate({
+                    transactions: { ...preferences.transactions, defaultView: 'grid' }
+                  })
+                },
                 { text: 'Cancelar', style: 'cancel' },
               ]
             );
@@ -281,8 +318,8 @@ export const SettingsScreen: React.FC = () => {
           title="Auto Categorizar"
           subtitle="Categorizar transações automaticamente"
           value={preferences.transactions.autoCategorize}
-          onToggle={(value) => handlePreferenceUpdate({ 
-            transactions: { ...preferences.transactions, autoCategorize: value } 
+          onToggle={(value) => handlePreferenceUpdate({
+            transactions: { ...preferences.transactions, autoCategorize: value }
           })}
         />
 
@@ -290,8 +327,8 @@ export const SettingsScreen: React.FC = () => {
           title="Mostrar Categorias"
           subtitle="Exibir categorias nas transações"
           value={preferences.transactions.showCategories}
-          onToggle={(value) => handlePreferenceUpdate({ 
-            transactions: { ...preferences.transactions, showCategories: value } 
+          onToggle={(value) => handlePreferenceUpdate({
+            transactions: { ...preferences.transactions, showCategories: value }
           })}
         />
       </Card>
@@ -299,13 +336,13 @@ export const SettingsScreen: React.FC = () => {
       {/* Privacy Settings */}
       <Card style={styles.card}>
         <Text style={styles.cardTitle}>Privacidade</Text>
-        
+
         <SettingItem
           title="Autenticação Biométrica"
           subtitle="Usar impressão digital ou Face ID"
           value={preferences.privacy.biometricAuth}
-          onToggle={(value) => handlePreferenceUpdate({ 
-            privacy: { ...preferences.privacy, biometricAuth: value } 
+          onToggle={(value) => handlePreferenceUpdate({
+            privacy: { ...preferences.privacy, biometricAuth: value }
           })}
         />
 
@@ -313,8 +350,8 @@ export const SettingsScreen: React.FC = () => {
           title="Análise de Dados"
           subtitle="Compartilhar dados anônimos para melhorias"
           value={preferences.privacy.dataAnalytics}
-          onToggle={(value) => handlePreferenceUpdate({ 
-            privacy: { ...preferences.privacy, dataAnalytics: value } 
+          onToggle={(value) => handlePreferenceUpdate({
+            privacy: { ...preferences.privacy, dataAnalytics: value }
           })}
         />
 
@@ -322,8 +359,8 @@ export const SettingsScreen: React.FC = () => {
           title="Relatórios de Erros"
           subtitle="Enviar relatórios de falhas automaticamente"
           value={preferences.privacy.crashReporting}
-          onToggle={(value) => handlePreferenceUpdate({ 
-            privacy: { ...preferences.privacy, crashReporting: value } 
+          onToggle={(value) => handlePreferenceUpdate({
+            privacy: { ...preferences.privacy, crashReporting: value }
           })}
         />
       </Card>
@@ -331,7 +368,7 @@ export const SettingsScreen: React.FC = () => {
       {/* Business Settings */}
       <Card style={styles.card}>
         <Text style={styles.cardTitle}>Informações do Negócio</Text>
-        
+
         <SettingItem
           title="Categoria do Negócio"
           subtitle={preferences.business.category || 'Não definida'}
@@ -339,12 +376,12 @@ export const SettingsScreen: React.FC = () => {
             Alert.alert(
               'Categoria do Negócio',
               'Escolha a categoria',
-              BUSINESS_CATEGORIES.map(category => ({
+              (BUSINESS_CATEGORIES.map(category => ({
                 text: category,
-                onPress: () => handlePreferenceUpdate({ 
-                  business: { ...preferences.business, category } 
+                onPress: () => handlePreferenceUpdate({
+                  business: { ...preferences.business, category }
                 })
-              })).concat([{ text: 'Cancelar', style: 'cancel' }])
+              })) as any[]).concat([{ text: 'Cancelar', style: 'cancel' }])
             );
           }}
         />
@@ -357,15 +394,21 @@ export const SettingsScreen: React.FC = () => {
               'Regime Tributário',
               'Escolha o regime',
               [
-                { text: 'MEI', onPress: () => handlePreferenceUpdate({ 
-                  business: { ...preferences.business, taxRegime: 'MEI' } 
-                })},
-                { text: 'Simples Nacional', onPress: () => handlePreferenceUpdate({ 
-                  business: { ...preferences.business, taxRegime: 'Simples Nacional' } 
-                })},
-                { text: 'Lucro Presumido', onPress: () => handlePreferenceUpdate({ 
-                  business: { ...preferences.business, taxRegime: 'Lucro Presumido' } 
-                })},
+                {
+                  text: 'MEI', onPress: () => handlePreferenceUpdate({
+                    business: { ...preferences.business, taxRegime: 'MEI' }
+                  })
+                },
+                {
+                  text: 'Simples Nacional', onPress: () => handlePreferenceUpdate({
+                    business: { ...preferences.business, taxRegime: 'Simples Nacional' }
+                  })
+                },
+                {
+                  text: 'Lucro Presumido', onPress: () => handlePreferenceUpdate({
+                    business: { ...preferences.business, taxRegime: 'Lucro Presumido' }
+                  })
+                },
                 { text: 'Cancelar', style: 'cancel' },
               ]
             );
@@ -379,12 +422,12 @@ export const SettingsScreen: React.FC = () => {
             Alert.alert(
               'Estado',
               'Escolha o estado',
-              BRAZILIAN_STATES.map(state => ({
+              (BRAZILIAN_STATES.map(state => ({
                 text: state,
-                onPress: () => handlePreferenceUpdate({ 
-                  business: { ...preferences.business, state } 
+                onPress: () => handlePreferenceUpdate({
+                  business: { ...preferences.business, state }
                 })
-              })).concat([{ text: 'Cancelar', style: 'cancel' }])
+              })) as any[]).concat([{ text: 'Cancelar', style: 'cancel' }])
             );
           }}
         />
@@ -393,12 +436,20 @@ export const SettingsScreen: React.FC = () => {
       {/* Reset Settings */}
       <Card style={styles.card}>
         <Text style={styles.cardTitle}>Redefinir</Text>
-        
+
         <Button
           title="Redefinir Configurações"
           onPress={handleResetPreferences}
           style={styles.resetButton}
           variant="outline"
+        />
+
+        <Button
+          title="Limpar Todos os Dados"
+          onPress={handleClearData}
+          style={styles.resetButton}
+          variant="outline"
+          textStyle={{ color: COLORS.error }}
         />
       </Card>
     </ScrollView>

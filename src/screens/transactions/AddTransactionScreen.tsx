@@ -13,6 +13,7 @@ import { TransactionStackParamList } from '@/navigation/types';
 import { Button } from '@/components/common/Button';
 import { Input } from '@/components/common/Input';
 import { Card } from '@/components/common/Card';
+import { DatePicker } from '@/components/common/DatePicker';
 
 import { useCreateTransactionMutation } from '@/store/api/transactionApi';
 import { TRANSACTION_CATEGORIES, PAYMENT_METHODS } from '@/utils/constants';
@@ -256,28 +257,13 @@ export const AddTransactionScreen: React.FC<Props> = ({ route, navigation }) => 
           numberOfLines={3}
         />
 
-        <View style={styles.inputContainer}>
-          <Text style={styles.inputLabel}>Data</Text>
-          <TouchableOpacity 
-            onPress={() => {
-              // For now, just use current date
-              // TODO: Add date picker
-              updateFormData('date', formatDate(new Date(), 'api'));
-            }}
-            style={[
-              styles.selectInput,
-              errors.date && styles.selectInputError
-            ]}
-            activeOpacity={0.7}
-          >
-            <Text style={styles.selectInputText}>
-              {formatDate(formData.date, 'display')}
-            </Text>
-          </TouchableOpacity>
-          {errors.date && (
-            <Text style={styles.errorText}>{errors.date}</Text>
-          )}
-        </View>
+        <DatePicker
+          label="Data"
+          value={formData.date}
+          onChangeText={(value) => updateFormData('date', value)}
+          error={errors.date}
+          maximumDate={new Date()}
+        />
 
         <View style={styles.inputContainer}>
           <Text style={styles.inputLabel}>Forma de Pagamento</Text>

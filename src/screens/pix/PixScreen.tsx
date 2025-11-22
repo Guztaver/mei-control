@@ -89,6 +89,17 @@ export const PixScreen: React.FC<Props> = ({ navigation }) => {
     }
   };
 
+  const getKeyIcon = (type: PixKey['type']) => {
+    switch (type) {
+      case 'cpf': return 'person';
+      case 'cnpj': return 'business';
+      case 'email': return 'email';
+      case 'phone': return 'phone';
+      case 'random': return 'vpn-key';
+      default: return 'vpn-key';
+    }
+  };
+
   const renderTransaction = ({ item }: { item: PixTransaction }) => (
     <Card style={styles.transactionCard}>
       <View style={styles.transactionHeader}>
@@ -150,13 +161,13 @@ export const PixScreen: React.FC<Props> = ({ navigation }) => {
             </View>
           </View>
           <View style={styles.progressBar}>
-            <View 
+            <View
               style={[
-                styles.progressFill, 
-                { 
-                  width: `${((limits.dailyLimit - limits.remainingDaily) / limits.dailyLimit) * 100}%` 
+                styles.progressFill,
+                {
+                  width: `${limits.dailyLimit > 0 ? ((limits.dailyLimit - limits.remainingDaily) / limits.dailyLimit) * 100 : 0}%`
                 }
-              ]} 
+              ]}
             />
           </View>
         </Card>
@@ -177,10 +188,10 @@ export const PixScreen: React.FC<Props> = ({ navigation }) => {
             ]}
             onPress={() => setActiveTab(tab.key as any)}
           >
-            <MaterialIcons 
-              name={tab.icon as any} 
-              size={20} 
-              color={activeTab === tab.key ? COLORS.primary : COLORS.textSecondary} 
+            <MaterialIcons
+              name={tab.icon as any}
+              size={20}
+              color={activeTab === tab.key ? COLORS.primary : COLORS.textSecondary}
             />
             <Text style={[
               styles.tabButtonText,
@@ -218,6 +229,9 @@ export const PixScreen: React.FC<Props> = ({ navigation }) => {
               </View>
               {pixKeys.slice(0, 3).map((key) => (
                 <View key={key.id} style={styles.keyItem}>
+                  <View style={styles.keyIconContainer}>
+                    <MaterialIcons name={getKeyIcon(key.type)} size={24} color={COLORS.primary} />
+                  </View>
                   <View style={styles.keyInfo}>
                     <Text style={styles.keyType}>{key.type.toUpperCase()}</Text>
                     <Text style={styles.keyValue}>{key.value}</Text>
@@ -563,5 +577,14 @@ const styles = StyleSheet.create({
     fontSize: isTablet() ? 16 : 14,
     color: COLORS.textSecondary,
     textAlign: 'center',
+  },
+  keyIconContainer: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: COLORS.surface,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginRight: getSpacing(1),
   },
 });
