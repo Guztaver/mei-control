@@ -293,7 +293,7 @@ export const InsightsScreen: React.FC = () => {
                   <Text style={styles.actionsTitle}>Ações sugeridas:</Text>
                   {insight.suggestedActions.map((action, actionIndex) => (
                     <Text key={actionIndex} style={styles.actionItem}>
-                      • {action}
+                      • {typeof action === 'string' ? action : action.action || JSON.stringify(action)}
                     </Text>
                   ))}
                 </View>

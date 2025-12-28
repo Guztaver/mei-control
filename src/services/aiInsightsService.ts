@@ -94,6 +94,9 @@ class AIInsightsService {
   private static instance: AIInsightsService;
   private openai: OpenAI;
   private readonly API_URL = AI_API_URL;
+  private availableModels: string[] = [];
+  private modelsLastFetched: number = 0;
+  private readonly MODELS_CACHE_DURATION = 5 * 60 * 1000; // 5 minutes
 
   private constructor() {
     this.openai = new OpenAI({
@@ -108,6 +111,44 @@ class AIInsightsService {
       AIInsightsService.instance = new AIInsightsService();
     }
     return AIInsightsService.instance;
+  }
+
+  // Fetch available models from the API
+  private async fetchAvailableModels(): Promise<string[]> {
+    try {
+      // Return cached models if still valid
+      const now = Date.now();
+      if (this.availableModels.length > 0 && (now - this.modelsLastFetched) < this.MODELS_CACHE_DURATION) {
+        return this.availableModels;
+      }
+
+      const response = await fetch(`${this.API_URL}/models`);
+      const data = await response.json();
+
+      // Filter models that have numbers in their ID
+      this.availableModels = data.data
+        .map((model: any) => model.id)
+        .filter((id: string) => /:\d+/.test(id) || id.includes('lfm2')); // Include models with :number or lfm2
+
+      this.modelsLastFetched = now;
+
+      // Fallback to base model if no models found
+      if (this.availableModels.length === 0) {
+        this.availableModels = ['liquid/lfm2-1.2b'];
+      }
+
+      return this.availableModels;
+    } catch (error) {
+      console.error('Error fetching models:', error);
+      // Fallback to default model
+      return ['liquid/lfm2-1.2b'];
+    }
+  }
+
+  // Get a specific model by index, with fallback
+  private async getModel(index: number = 0): Promise<string> {
+    const models = await this.fetchAvailableModels();
+    return models[index % models.length] || 'liquid/lfm2-1.2b';
   }
 
   private cleanJSONResponse(content: string): string {
@@ -152,7 +193,7 @@ class AIInsightsService {
     }
   }
 
-  // Generate insights based on transaction data
+  // Generate insights based on transaction data using parallel AI processing
   async generateInsights(
     transactions: Transaction[],
     pixTransactions: PixTransaction[],
@@ -174,10 +215,8 @@ class AIInsightsService {
         .slice(0, 15)
         .map(t => `- ${t.date}: ${t.description} (${t.type === 'income' ? '+' : '-'}R$ ${t.amount.toFixed(2)})`);
 
-      const prompt = `
-        Analise os dados financeiros abaixo e gere 5 insights estratégicos para o negócio (MEI).
-        
-        Resumo:
+      const dataSummary = `
+        Resumo Financeiro:
         - Receita Total: R$ ${totalRevenue.toFixed(2)}
         - Despesa Total: R$ ${totalExpenses.toFixed(2)}
         - Saldo: R$ ${currentBalance.toFixed(2)}
@@ -186,41 +225,135 @@ class AIInsightsService {
         
         Últimas Transações:
         ${recentTransactions.join('\n')}
-        
-        Retorne APENAS um JSON válido com a seguinte estrutura (sem markdown, sem explicações):
-        [
-          {
-            "id": "unique_id",
-            "type": "revenue" | "expense" | "cash_flow" | "tax" | "efficiency",
-            "title": "Título curto e direto",
-            "description": "Explicação detalhada do insight",
-            "impact": "high" | "medium" | "low",
-            "confidence": 80-100,
-            "actionable": true,
-            "suggestedActions": ["ação 1", "ação 2"]
-          }
-        ]
       `;
 
-      const completion = await this.openai.chat.completions.create({
-        messages: [{ role: 'user', content: prompt }],
-        model: 'gpt-3.5-turbo', // Model name might depend on the local server, using standard one
+      // Create 5 focused prompts for parallel processing
+      const prompts = [
+        {
+          type: 'revenue' as const,
+          prompt: `${dataSummary}
+
+Analise as RECEITAS e gere 1 insight estratégico sobre oportunidades de crescimento de receita.
+
+Retorne APENAS um JSON válido (sem markdown):
+{
+  "id": "revenue-${Date.now()}",
+  "type": "revenue",
+  "title": "Título sobre receita",
+  "description": "Análise detalhada",
+  "impact": "high" | "medium" | "low",
+  "confidence": 80-100,
+  "actionable": true,
+  "suggestedActions": ["ação 1", "ação 2"]
+}`
+        },
+        {
+          type: 'expense' as const,
+          prompt: `${dataSummary}
+
+Analise as DESPESAS e gere 1 insight estratégico sobre otimização de custos.
+
+Retorne APENAS um JSON válido (sem markdown):
+{
+  "id": "expense-${Date.now()}",
+  "type": "expense",
+  "title": "Título sobre despesas",
+  "description": "Análise detalhada",
+  "impact": "high" | "medium" | "low",
+  "confidence": 80-100,
+  "actionable": true,
+  "suggestedActions": ["ação 1", "ação 2"]
+}`
+        },
+        {
+          type: 'cash_flow' as const,
+          prompt: `${dataSummary}
+
+Analise o FLUXO DE CAIXA e gere 1 insight estratégico sobre gestão de caixa.
+
+Retorne APENAS um JSON válido (sem markdown):
+{
+  "id": "cashflow-${Date.now()}",
+  "type": "cash_flow",
+  "title": "Título sobre fluxo de caixa",
+  "description": "Análise detalhada",
+  "impact": "high" | "medium" | "low",
+  "confidence": 80-100,
+  "actionable": true,
+  "suggestedActions": ["ação 1", "ação 2"]
+}`
+        },
+        {
+          type: 'tax' as const,
+          prompt: `${dataSummary}
+
+Analise aspectos FISCAIS e tributários e gere 1 insight estratégico.
+
+Retorne APENAS um JSON válido (sem markdown):
+{
+  "id": "tax-${Date.now()}",
+  "type": "tax",
+  "title": "Título sobre impostos",
+  "description": "Análise detalhada",
+  "impact": "high" | "medium" | "low",
+  "confidence": 80-100,
+  "actionable": true,
+  "suggestedActions": ["ação 1", "ação 2"]
+}`
+        },
+        {
+          type: 'efficiency' as const,
+          prompt: `${dataSummary}
+
+Analise a EFICIÊNCIA OPERACIONAL e gere 1 insight estratégico.
+
+Retorne APENAS um JSON válido (sem markdown):
+{
+  "id": "efficiency-${Date.now()}",
+  "type": "efficiency",
+  "title": "Título sobre eficiência",
+  "description": "Análise detalhada",
+  "impact": "high" | "medium" | "low",
+  "confidence": 80-100,
+  "actionable": true,
+  "suggestedActions": ["ação 1", "ação 2"]
+}`
+        }
+      ];
+
+      // Process all 5 insights in parallel using different models
+      const insightPromises = prompts.map(async ({ prompt }, index) => {
+        try {
+          const model = await this.getModel(index);
+          const completion = await this.openai.chat.completions.create({
+            messages: [{ role: 'user', content: prompt }],
+            model,
+          });
+
+          const content = completion.choices[0]?.message?.content;
+          if (content) {
+            const jsonStr = this.cleanJSONResponse(content);
+            const insight = JSON.parse(jsonStr);
+            return {
+              ...insight,
+              id: insight.id || `ai-${Date.now()}-${Math.random()}`,
+              createdAt: new Date().toISOString(),
+              confidence: insight.confidence || 85
+            };
+          }
+          return null;
+        } catch (error) {
+          console.error(`Error generating insight ${index}:`, error);
+          return null;
+        }
       });
 
-      const content = completion.choices[0]?.message?.content;
+      const results = await Promise.all(insightPromises);
+      const validInsights = results.filter((insight): insight is AIInsight => insight !== null);
 
-      if (content) {
-        // Clean up content using helper
-        const jsonStr = this.cleanJSONResponse(content);
-        const aiInsights = JSON.parse(jsonStr);
-
-        // Add timestamps and ensure types
-        return aiInsights.map((insight: any) => ({
-          ...insight,
-          id: insight.id || `ai-${Date.now()}-${Math.random()}`,
-          createdAt: new Date().toISOString(),
-          confidence: insight.confidence || 85
-        }));
+      // If we got valid AI insights, return them
+      if (validInsights.length > 0) {
+        return validInsights;
       }
     } catch (error) {
       console.error('Error generating AI insights, falling back to rules:', error);
@@ -255,7 +388,7 @@ class AIInsightsService {
       const scoreA = impactWeight[a.impact] * (a.confidence / 100);
       const scoreB = impactWeight[b.impact] * (b.confidence / 100);
       return scoreB - scoreA;
-    });
+    }).slice(0, 5); // Return top 5 insights
   }
 
   // Analyze revenue patterns and generate insights
@@ -742,7 +875,7 @@ class AIInsightsService {
 
       const completion = await this.openai.chat.completions.create({
         messages: [{ role: 'user', content: prompt }],
-        model: 'gpt-3.5-turbo',
+        model: await this.getModel(0),
       });
 
       const content = completion.choices[0]?.message?.content;
@@ -799,7 +932,7 @@ class AIInsightsService {
 
       const completion = await this.openai.chat.completions.create({
         messages: [{ role: 'user', content: prompt }],
-        model: 'gpt-3.5-turbo',
+        model: await this.getModel(0),
       });
 
       const content = completion.choices[0]?.message?.content;
@@ -841,7 +974,7 @@ class AIInsightsService {
 
       const completion = await this.openai.chat.completions.create({
         messages: [{ role: 'user', content: prompt }],
-        model: 'gpt-3.5-turbo',
+        model: await this.getModel(0),
       });
 
       const content = completion.choices[0]?.message?.content;
@@ -881,7 +1014,7 @@ class AIInsightsService {
 
       const completion = await this.openai.chat.completions.create({
         messages: [{ role: 'user', content: prompt }],
-        model: 'gpt-3.5-turbo',
+        model: await this.getModel(0),
       });
 
       const content = completion.choices[0]?.message?.content;
@@ -920,7 +1053,7 @@ class AIInsightsService {
 
       const completion = await this.openai.chat.completions.create({
         messages: [{ role: 'user', content: prompt }],
-        model: 'gpt-3.5-turbo',
+        model: await this.getModel(0),
       });
 
       const content = completion.choices[0]?.message?.content;
@@ -957,7 +1090,7 @@ class AIInsightsService {
 
       const completion = await this.openai.chat.completions.create({
         messages: [{ role: 'user', content: prompt }],
-        model: 'gpt-3.5-turbo',
+        model: await this.getModel(0),
       });
 
       const content = completion.choices[0]?.message?.content;

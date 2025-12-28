@@ -3,6 +3,7 @@ import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { PixScreen } from '@/screens/pix/PixScreen';
 import { SendPixScreen } from '@/screens/pix/SendPixScreen';
 import { GenerateQRScreen } from '@/screens/pix/GenerateQRScreen';
+import { PixKeysScreen } from '@/screens/pix/PixKeysScreen';
 
 import type { PixStackParamList } from './types';
 
@@ -22,25 +23,32 @@ export const PixNavigator: React.FC = () => {
         },
       }}
     >
-      <Stack.Screen 
-        name="PixHome" 
+      <Stack.Screen
+        name="PixHome"
         component={PixScreen}
-        options={{ 
+        options={{
           title: 'PIX',
         }}
       />
-      <Stack.Screen 
-        name="SendPix" 
+      <Stack.Screen
+        name="SendPix"
         component={SendPixScreen}
-        options={{ 
+        options={{
           title: 'Enviar PIX',
         }}
       />
-      <Stack.Screen 
-        name="GenerateQR" 
+      <Stack.Screen
+        name="GenerateQR"
         component={GenerateQRScreen}
-        options={{ 
+        options={{
           title: 'Gerar QR Code',
+        }}
+      />
+      <Stack.Screen
+        name="PixKeys"
+        component={PixKeysScreen}
+        options={{
+          title: 'Minhas Chaves PIX',
         }}
       />
     </Stack.Navigator>

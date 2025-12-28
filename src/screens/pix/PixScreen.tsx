@@ -150,13 +150,13 @@ export const PixScreen: React.FC<Props> = ({ navigation }) => {
             <View style={styles.limitItem}>
               <Text style={styles.limitLabel}>Diário</Text>
               <Text style={styles.limitValue}>
-                {formatCurrency(limits.remainingDaily)} / {formatCurrency(limits.dailyLimit)}
+                {formatCurrency(limits.remainingDaily || 0)} / {formatCurrency(limits.dailyLimit || 0)}
               </Text>
             </View>
             <View style={styles.limitItem}>
               <Text style={styles.limitLabel}>Mensal</Text>
               <Text style={styles.limitValue}>
-                {formatCurrency(limits.remainingMonthly)} / {formatCurrency(limits.monthlyLimit)}
+                {formatCurrency(limits.remainingMonthly || 0)} / {formatCurrency(limits.monthlyLimit || 0)}
               </Text>
             </View>
           </View>
@@ -165,7 +165,7 @@ export const PixScreen: React.FC<Props> = ({ navigation }) => {
               style={[
                 styles.progressFill,
                 {
-                  width: `${limits.dailyLimit > 0 ? ((limits.dailyLimit - limits.remainingDaily) / limits.dailyLimit) * 100 : 0}%`
+                  width: `${(limits.dailyLimit || 0) > 0 ? (((limits.dailyLimit || 0) - (limits.remainingDaily || 0)) / (limits.dailyLimit || 0)) * 100 : 0}%`
                 }
               ]}
             />
